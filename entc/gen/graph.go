@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"runtime/debug"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -239,6 +240,48 @@ func (g *Graph) defaults() {
 		}
 	}
 	g.IDType = idTypes[0]
+}
+
+// NodeIDImports returns import specs for the packages of node ID types that
+// graph-scope templates can add without a name collision. A name that maps to
+// more than one path, to a generated node package, or to a fixed template
+// import of another path is left to goimports.
+func (g *Graph) NodeIDImports() []string {
+	paths := make(map[string]map[string]bool)
+	for _, n := range g.Nodes {
+		if !n.HasOneFieldID() || n.ID.Type.PkgPath == "" {
+			continue
+		}
+		name := n.ID.Type.PkgName
+		if name == "" {
+			name = assumedPackageName(n.ID.Type.PkgPath)
+		}
+		if paths[name] == nil {
+			paths[name] = make(map[string]bool)
+		}
+		paths[name][n.ID.Type.PkgPath] = true
+	}
+	for _, n := range g.Nodes {
+		delete(paths, n.Package())
+	}
+	var specs []string
+	for name, ps := range paths {
+		if len(ps) != 1 {
+			continue
+		}
+		for p := range ps {
+			if fixed, ok := importPkg[name]; ok && fixed != p {
+				continue
+			}
+			spec := strconv.Quote(p)
+			if name != assumedPackageName(p) {
+				spec = name + " " + spec
+			}
+			specs = append(specs, spec)
+		}
+	}
+	sort.Strings(specs)
+	return specs
 }
 
 // Gen generates the artifacts for the graph.

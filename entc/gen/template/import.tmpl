@@ -40,17 +40,8 @@ import (
 		{{- /* Import external packages */}}
         {{- template "import/types" $ }}
 	{{- else if hasField $ "Nodes" }}
-		{{- $idpkgs := dict }}
-		{{- range $n := $.Nodes }}
-			{{- if $n.HasOneFieldID }}
-				{{- with $n.ID.Type.PkgPath }}
-					{{- if not (hasKey $idpkgs .) }}
-						{{- $idpkgs = set $idpkgs . true }}
-						{{- $name := $n.ID.Type.PkgName }}
-		{{ if ne $name (guessPkgName .) }}{{ $name }} {{ end }}"{{ . }}"
-					{{- end }}
-				{{- end }}
-			{{- end }}
+		{{- range $spec := $.NodeIDImports }}
+		{{ $spec }}
 		{{- end }}
 	{{- end }}
 	"entgo.io/ent"

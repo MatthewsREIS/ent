@@ -212,30 +212,43 @@ func TestGraph_Gen_EdgesTmplEmitsExplicitIDPkgImport(t *testing.T) {
 }
 
 // TestImportTmpl_GraphScopeImportsNodeIDPkg pins that graph-scope templates
-// (gql_collection, gql_pagination) import the node ID's package. Without it
-// FormatSource cannot resolve the qualifier and falls back to full goimports,
-// which re-walks the module tree for every such file.
+// (gql_collection, gql_pagination) import the node ID's package when that
+// cannot collide. Without it FormatSource cannot resolve the qualifier and falls
+// back to full goimports, which re-walks the module tree for every such file.
 func TestImportTmpl_GraphScopeImportsNodeIDPkg(t *testing.T) {
+	id := func(pkgPath string) *field.TypeInfo {
+		return &field.TypeInfo{Type: field.TypeUUID, Ident: "uuid.UUID", PkgPath: pkgPath, PkgName: "uuid"}
+	}
+	node := func(name, pkgPath string) *load.Schema {
+		return &load.Schema{Name: name, Fields: []*load.Field{{Name: "id", Info: id(pkgPath)}}}
+	}
+	const google, gofrs = "github.com/google/uuid", "github.com/gofrs/uuid/v5"
 	for _, tt := range []struct {
-		pkgPath, want string
+		name    string
+		nodes   []*load.Schema
+		want    string
+		notWant []string
 	}{
-		{"github.com/google/uuid", `"github.com/google/uuid"`},
+		{name: "shared", nodes: []*load.Schema{node("Task", google), node("User", google)}, want: `"` + google + `"`},
 		// Bare, so it collapses with entgql templates that import the ID path themselves.
-		{"github.com/gofrs/uuid/v5", `"github.com/gofrs/uuid/v5"`},
+		{name: "versioned", nodes: []*load.Schema{node("Task", gofrs), node("User", gofrs)}, want: `"` + gofrs + `"`},
+		{name: "node package named like ID package", nodes: []*load.Schema{node("Task", google), node("UUID", google)}, notWant: []string{google}},
+		{name: "two ID packages share a name", nodes: []*load.Schema{node("Task", google), node("User", gofrs)}, notWant: []string{google, gofrs}},
 	} {
-		t.Run(tt.pkgPath, func(t *testing.T) {
-			idInfo := &field.TypeInfo{Type: field.TypeUUID, Ident: "uuid.UUID", PkgPath: tt.pkgPath, PkgName: "uuid"}
-			graph, err := NewGraph(&Config{Package: "graphidimport/ent", Storage: drivers[0], IDType: idInfo},
-				&load.Schema{Name: "Task", Fields: []*load.Field{{Name: "id", Info: idInfo}}},
-				&load.Schema{Name: "User", Fields: []*load.Field{{Name: "id", Info: idInfo}}},
-			)
+		t.Run(tt.name, func(t *testing.T) {
+			graph, err := NewGraph(&Config{Package: "graphidimport/ent", Storage: drivers[0]}, tt.nodes...)
 			require.NoError(t, err)
 			tmpl, _ := graph.templates()
 			var b strings.Builder
 			require.NoError(t, tmpl.ExecuteTemplate(&b, "import", graph))
 			out := b.String()
-			require.Equal(t, 1, strings.Count(out, tt.pkgPath), out)
-			require.Contains(t, out, "\t"+tt.want, out)
+			if tt.want != "" {
+				require.Equal(t, 1, strings.Count(out, tt.want), out)
+				require.Contains(t, out, "\t"+tt.want, out)
+			}
+			for _, p := range tt.notWant {
+				require.NotContains(t, out, p, out)
+			}
 		})
 	}
 }
