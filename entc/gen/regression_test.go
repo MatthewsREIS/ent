@@ -211,6 +211,32 @@ func TestGraph_Gen_EdgesTmplEmitsExplicitIDPkgImport(t *testing.T) {
 		content)
 }
 
+// TestImportTmpl_GraphScopeImportsNodeIDPkg pins that graph-scope templates
+// (gql_collection, gql_pagination) import the node ID's package. Without it
+// FormatSource cannot resolve the qualifier and falls back to full goimports,
+// which re-walks the module tree for every such file.
+func TestImportTmpl_GraphScopeImportsNodeIDPkg(t *testing.T) {
+	uuidIDInfo := &field.TypeInfo{
+		Type:    field.TypeUUID,
+		Ident:   "uuid.UUID",
+		PkgPath: "github.com/google/uuid",
+		PkgName: "uuid",
+	}
+	graph, err := NewGraph(&Config{
+		Package: "graphidimport/ent",
+		Storage: drivers[0],
+		IDType:  uuidIDInfo,
+	},
+		&load.Schema{Name: "Task", Fields: []*load.Field{{Name: "id", Info: uuidIDInfo}}},
+		&load.Schema{Name: "User", Fields: []*load.Field{{Name: "id", Info: uuidIDInfo}}},
+	)
+	require.NoError(t, err)
+	tmpl, _ := graph.templates()
+	var b strings.Builder
+	require.NoError(t, tmpl.ExecuteTemplate(&b, "import", graph))
+	require.Equal(t, 1, strings.Count(b.String(), `"github.com/google/uuid"`), b.String())
+}
+
 func TestGraph_Gen_SQLModifierDeleteBuilderHasModify(t *testing.T) {
 	mod := writeTempModule(t, "deletemodifierregen")
 	target := filepath.Join(mod, "ent")

@@ -39,6 +39,19 @@ import (
 		{{- end }}
 		{{- /* Import external packages */}}
         {{- template "import/types" $ }}
+	{{- else if hasField $ "Nodes" }}
+		{{- $idpkgs := dict }}
+		{{- range $n := $.Nodes }}
+			{{- if $n.HasOneFieldID }}
+				{{- with $n.ID.Type.PkgPath }}
+					{{- if not (hasKey $idpkgs .) }}
+						{{- $idpkgs = set $idpkgs . true }}
+						{{- $name := $n.ID.Type.PkgName }}
+		{{ if ne $name (base .) }}{{ $name }} {{ end }}"{{ . }}"
+					{{- end }}
+				{{- end }}
+			{{- end }}
+		{{- end }}
 	{{- end }}
 	"entgo.io/ent"
 	"entgo.io/ent/dialect"
