@@ -47,7 +47,7 @@ import (
 					{{- if not (hasKey $idpkgs .) }}
 						{{- $idpkgs = set $idpkgs . true }}
 						{{- $name := $n.ID.Type.PkgName }}
-		{{ if ne $name (base .) }}{{ $name }} {{ end }}"{{ . }}"
+		{{ if ne $name (guessPkgName .) }}{{ $name }} {{ end }}"{{ . }}"
 					{{- end }}
 				{{- end }}
 			{{- end }}

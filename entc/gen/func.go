@@ -44,6 +44,7 @@ var (
 		"singular":      rules.Singularize,
 		"quote":         quote,
 		"base":          filepath.Base,
+		"guessPkgName":  assumedPackageName,
 		"keys":          keys,
 		"indexOf":       indexOf,
 		"join":          join,

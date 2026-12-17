@@ -216,25 +216,28 @@ func TestGraph_Gen_EdgesTmplEmitsExplicitIDPkgImport(t *testing.T) {
 // FormatSource cannot resolve the qualifier and falls back to full goimports,
 // which re-walks the module tree for every such file.
 func TestImportTmpl_GraphScopeImportsNodeIDPkg(t *testing.T) {
-	uuidIDInfo := &field.TypeInfo{
-		Type:    field.TypeUUID,
-		Ident:   "uuid.UUID",
-		PkgPath: "github.com/google/uuid",
-		PkgName: "uuid",
+	for _, tt := range []struct {
+		pkgPath, want string
+	}{
+		{"github.com/google/uuid", `"github.com/google/uuid"`},
+		// Bare, so it collapses with entgql templates that import the ID path themselves.
+		{"github.com/gofrs/uuid/v5", `"github.com/gofrs/uuid/v5"`},
+	} {
+		t.Run(tt.pkgPath, func(t *testing.T) {
+			idInfo := &field.TypeInfo{Type: field.TypeUUID, Ident: "uuid.UUID", PkgPath: tt.pkgPath, PkgName: "uuid"}
+			graph, err := NewGraph(&Config{Package: "graphidimport/ent", Storage: drivers[0], IDType: idInfo},
+				&load.Schema{Name: "Task", Fields: []*load.Field{{Name: "id", Info: idInfo}}},
+				&load.Schema{Name: "User", Fields: []*load.Field{{Name: "id", Info: idInfo}}},
+			)
+			require.NoError(t, err)
+			tmpl, _ := graph.templates()
+			var b strings.Builder
+			require.NoError(t, tmpl.ExecuteTemplate(&b, "import", graph))
+			out := b.String()
+			require.Equal(t, 1, strings.Count(out, tt.pkgPath), out)
+			require.Contains(t, out, "\t"+tt.want, out)
+		})
 	}
-	graph, err := NewGraph(&Config{
-		Package: "graphidimport/ent",
-		Storage: drivers[0],
-		IDType:  uuidIDInfo,
-	},
-		&load.Schema{Name: "Task", Fields: []*load.Field{{Name: "id", Info: uuidIDInfo}}},
-		&load.Schema{Name: "User", Fields: []*load.Field{{Name: "id", Info: uuidIDInfo}}},
-	)
-	require.NoError(t, err)
-	tmpl, _ := graph.templates()
-	var b strings.Builder
-	require.NoError(t, tmpl.ExecuteTemplate(&b, "import", graph))
-	require.Equal(t, 1, strings.Count(b.String(), `"github.com/google/uuid"`), b.String())
 }
 
 func TestGraph_Gen_SQLModifierDeleteBuilderHasModify(t *testing.T) {
