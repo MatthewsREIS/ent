@@ -19,7 +19,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"golang.org/x/tools/go/ast/astutil"
 	"golang.org/x/tools/go/packages"
@@ -440,14 +439,10 @@ func importUsed(f *ast.File, imp *ast.ImportSpec, path string, pkgNames map[stri
 	return used
 }
 
-// stagingMaxAge is how old a staging directory must be to count as left behind
-// by a crashed run instead of in use by a concurrent one.
-const stagingMaxAge = time.Hour
-
 // makeStagingDir creates an empty staging directory next to srcDir. The name is
 // the same on every run, because Go's build cache keys on the package path and
-// would otherwise recompile and relink the loader each time. A run that finds
-// the directory in use falls back to a unique name.
+// would otherwise recompile and relink the loader each time. If the directory
+// exists, a concurrent run may be using it, so a unique name is used instead.
 func makeStagingDir(srcDir string) (string, error) {
 	abs, err := filepath.Abs(srcDir)
 	if err != nil {
@@ -455,11 +450,7 @@ func makeStagingDir(srcDir string) (string, error) {
 	}
 	parent := filepath.Dir(srcDir)
 	dst := filepath.Join(parent, "ent-bootstrap-"+filepath.Base(abs))
-	if fi, err := os.Stat(dst); err == nil && time.Since(fi.ModTime()) > stagingMaxAge {
-		// If this fails, Mkdir reports ErrExist and the unique name is used.
-		_ = os.RemoveAll(dst)
-	}
-	err = os.Mkdir(dst, 0o755)
+	err = os.Mkdir(dst, 0o700)
 	if errors.Is(err, fs.ErrExist) {
 		return os.MkdirTemp(parent, "ent-bootstrap-*")
 	}

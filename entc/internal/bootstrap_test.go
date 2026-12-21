@@ -297,32 +297,28 @@ func TestStageStrippedSchema_StablePath(t *testing.T) {
 	second, err := StageStrippedSchema(src)
 	require.NoError(t, err)
 	require.Equal(t, first, second)
-
-	// A crashed run leaves its directory, and files since removed from src, behind.
-	require.NoError(t, os.WriteFile(filepath.Join(second, "gone.go"), []byte("package schema\n"), 0o644))
-	old := time.Now().Add(-2 * stagingMaxAge)
-	require.NoError(t, os.Chtimes(second, old, old))
-	reclaimed, err := StageStrippedSchema(src)
-	require.NoError(t, err)
-	defer os.RemoveAll(reclaimed)
-	require.Equal(t, first, reclaimed)
-	require.NoFileExists(t, filepath.Join(reclaimed, "gone.go"))
+	require.NoError(t, os.RemoveAll(second))
 }
 
-func TestStageStrippedSchema_UndeletableStaleDir(t *testing.T) {
+// An existing directory may belong to another run or to the user, however old
+// it is, so staging must never delete it.
+func TestStageStrippedSchema_KeepsExistingDir(t *testing.T) {
 	src := filepath.Join(t.TempDir(), "schema")
 	require.NoError(t, os.Mkdir(src, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(src, "a.go"), []byte("package schema\n"), 0o644))
-	stale, err := StageStrippedSchema(src)
+	existing, err := StageStrippedSchema(src)
 	require.NoError(t, err)
-	old := time.Now().Add(-2 * stagingMaxAge)
-	require.NoError(t, os.Chtimes(stale, old, old))
-	require.NoError(t, os.Chmod(stale, 0o555))
-	t.Cleanup(func() { _ = os.Chmod(stale, 0o755) })
+	info, err := os.Stat(existing)
+	require.NoError(t, err)
+	require.Zero(t, info.Mode().Perm()&0o077, "copied sources must stay private to the user")
+	keep := filepath.Join(existing, "keep.txt")
+	require.NoError(t, os.WriteFile(keep, nil, 0o644))
+	old := time.Now().Add(-48 * time.Hour)
+	require.NoError(t, os.Chtimes(existing, old, old))
 
 	dst, err := StageStrippedSchema(src)
 	require.NoError(t, err)
-	require.FileExists(t, filepath.Join(dst, "a.go"))
+	require.NotEqual(t, existing, dst)
+	require.FileExists(t, keep)
 }
 
 func TestStageStrippedSchema_NonExistentSrc(t *testing.T) {
