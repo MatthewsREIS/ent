@@ -6,13 +6,16 @@ package gen
 
 import (
 	"bytes"
+	"fmt"
 	"go/ast"
 	"go/format"
 	"go/parser"
 	"go/token"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode"
 
 	"golang.org/x/tools/go/ast/astutil"
@@ -29,10 +32,29 @@ var formatOnly = &imports.Options{Comments: true, TabIndent: true, TabWidth: 8, 
 // skips the resolution. packageNames holds, per package clause, the names the
 // other files of that package declare; see PackageLevelNames.
 func FormatSource(filename string, src []byte, packageNames map[string]map[string]bool) ([]byte, error) {
-	if pruned, ok := pruneUnusedImports(filename, src, packageNames); ok {
-		return imports.Process(filename, pruned, formatOnly)
+	pruned, err := pruneUnusedImports(filename, src, packageNames)
+	if err != nil {
+		fallbacks.Lock()
+		fallbacks.files = append(fallbacks.files, fmt.Sprintf("%s: %v", filename, err))
+		fallbacks.Unlock()
+		return imports.Process(filename, src, nil)
 	}
-	return imports.Process(filename, src, nil)
+	return imports.Process(filename, pruned, formatOnly)
+}
+
+var fallbacks struct {
+	sync.Mutex
+	files []string
+}
+
+// GoimportsFallbacks returns, sorted, each file FormatSource passed to
+// goimports' package resolution in this process, with the reason.
+func GoimportsFallbacks() []string {
+	fallbacks.Lock()
+	defer fallbacks.Unlock()
+	files := slices.Clone(fallbacks.files)
+	slices.Sort(files)
+	return files
 }
 
 // PackageLevelNames returns a file's package clause and the names it declares
@@ -68,14 +90,14 @@ func PackageLevelNames(filename string, src []byte) (string, []string) {
 }
 
 // pruneUnusedImports drops the imports no selector in the file qualifies with.
-// It reports false when a selector qualifies a name that neither an import nor
+// It returns an error when a selector qualifies a name that neither an import nor
 // the file's package declares. The "C" import stays whether or not the file
 // qualifies with it, since a cgo preamble or //export needs it.
-func pruneUnusedImports(filename string, src []byte, packageNames map[string]map[string]bool) ([]byte, bool) {
+func pruneUnusedImports(filename string, src []byte, packageNames map[string]map[string]bool) ([]byte, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
 	if err != nil {
-		return nil, false
+		return nil, err
 	}
 	used := map[string]bool{}
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -91,10 +113,15 @@ func pruneUnusedImports(filename string, src []byte, packageNames map[string]map
 		declared[importName(imp)] = true
 	}
 	siblings := packageNames[f.Name.Name]
+	var missing []string
 	for name := range used {
 		if !declared[name] && !siblings[name] {
-			return nil, false
+			missing = append(missing, name)
 		}
+	}
+	if len(missing) > 0 {
+		slices.Sort(missing)
+		return nil, fmt.Errorf("no import for %s", strings.Join(missing, ", "))
 	}
 	for _, imp := range append([]*ast.ImportSpec(nil), f.Imports...) {
 		name := importName(imp)
@@ -110,9 +137,9 @@ func pruneUnusedImports(filename string, src []byte, packageNames map[string]map
 	}
 	var buf bytes.Buffer
 	if err := format.Node(&buf, fset, f); err != nil {
-		return nil, false
+		return nil, err
 	}
-	return buf.Bytes(), true
+	return buf.Bytes(), nil
 }
 
 func importName(imp *ast.ImportSpec) string {
