@@ -26,7 +26,6 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
-	"time"
 
 	"entgo.io/ent"
 	"entgo.io/ent/entc/internal"
@@ -363,9 +362,9 @@ func schemaTemplates() ([]string, error) {
 	}, nil
 }
 
+// filename must not vary between runs: Go's build cache keys on it.
 func filename(pkg string) string {
-	name := strings.ReplaceAll(pkg, "/", "_")
-	return fmt.Sprintf("entc_%s_%d", name, time.Now().Unix())
+	return "entc_" + strings.ReplaceAll(pkg, "/", "_")
 }
 
 // run 'go run' command and return its output.

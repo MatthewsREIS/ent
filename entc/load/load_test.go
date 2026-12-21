@@ -24,6 +24,12 @@ func TestLoad(t *testing.T) {
 	require.Equal(t, "User", spec.Schemas[2].Name)
 }
 
+// Go's build cache keys on the main file's name, so a name that varies between
+// runs relinks the loader every time.
+func TestLoaderFilenameStable(t *testing.T) {
+	require.Equal(t, "entc_example.com_ent_schema", filename("example.com/ent/schema"))
+}
+
 func TestLoadWrongPath(t *testing.T) {
 	cfg := &Config{Path: "./boring"}
 	plg, err := cfg.Load()
