@@ -423,7 +423,7 @@ func generate(schemaPath string, cfg *gen.Config) error {
 	}
 	// When bootstrap staged the schema into a tmpdir adjacent to schemaPath,
 	// LoadGraph sets cfg.Schema to the tmpdir's package path
-	// (e.g. ".../ent/ent-bootstrap-XXXX"). That leaks into generated
+	// (e.g. ".../ent/ent-bootstrap-schema"). That leaks into generated
 	// runtime.go init() references. Fix it by replacing the last path
 	// component (the tmpdir name) with the real schema directory name.
 	if loadPath != schemaPath {

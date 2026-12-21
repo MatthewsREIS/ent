@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -274,6 +275,50 @@ func (Comment) Fields() []ent.Field { return nil }
 	srcUser, err := os.ReadFile(filepath.Join(src, "user.go"))
 	require.NoError(t, err)
 	require.Contains(t, string(srcUser), "GoSomething", "original source must NOT be modified")
+}
+
+// Go's build cache keys on the package path, so the loader is only reused
+// between runs when staging picks the same directory each time.
+func TestStageStrippedSchema_StablePath(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "schema")
+	require.NoError(t, os.Mkdir(src, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "a.go"), []byte("package schema\n"), 0o644))
+
+	first, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+
+	concurrent, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	require.NotEqual(t, first, concurrent, "a directory in use must not be shared")
+	require.FileExists(t, filepath.Join(first, "a.go"))
+	require.NoError(t, os.RemoveAll(concurrent))
+
+	require.NoError(t, os.RemoveAll(first))
+	second, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	require.Equal(t, first, second)
+	require.NoError(t, os.RemoveAll(second))
+}
+
+// An existing directory may belong to another run or to the user, however old
+// it is, so staging must never delete it.
+func TestStageStrippedSchema_KeepsExistingDir(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "schema")
+	require.NoError(t, os.Mkdir(src, 0o755))
+	existing, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	info, err := os.Stat(existing)
+	require.NoError(t, err)
+	require.Zero(t, info.Mode().Perm()&0o077, "copied sources must stay private to the user")
+	keep := filepath.Join(existing, "keep.txt")
+	require.NoError(t, os.WriteFile(keep, nil, 0o644))
+	old := time.Now().Add(-48 * time.Hour)
+	require.NoError(t, os.Chtimes(existing, old, old))
+
+	dst, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	require.NotEqual(t, existing, dst)
+	require.FileExists(t, keep)
 }
 
 func TestStageStrippedSchema_NonExistentSrc(t *testing.T) {

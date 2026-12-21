@@ -439,8 +439,26 @@ func importUsed(f *ast.File, imp *ast.ImportSpec, path string, pkgNames map[stri
 	return used
 }
 
-// StageStrippedSchema copies the schema directory at srcDir into a fresh
-// temporary directory, AST-stripping the bodies of Hooks() / Policy() /
+// makeStagingDir creates an empty staging directory next to srcDir. The name is
+// the same on every run, because Go's build cache keys on the package path and
+// would otherwise recompile and relink the loader each time. If the directory
+// exists, a concurrent run may be using it, so a unique name is used instead.
+func makeStagingDir(srcDir string) (string, error) {
+	abs, err := filepath.Abs(srcDir)
+	if err != nil {
+		return "", err
+	}
+	parent := filepath.Dir(srcDir)
+	dst := filepath.Join(parent, "ent-bootstrap-"+filepath.Base(abs))
+	err = os.Mkdir(dst, 0o700)
+	if errors.Is(err, fs.ErrExist) {
+		return os.MkdirTemp(parent, "ent-bootstrap-*")
+	}
+	return dst, err
+}
+
+// StageStrippedSchema copies the schema directory at srcDir into an empty
+// staging directory, AST-stripping the bodies of Hooks() / Policy() /
 // Interceptors() methods on every .go file along the way. Non-.go files are
 // copied verbatim. The source directory is never modified.
 //
@@ -457,9 +475,9 @@ func StageStrippedSchema(srcDir string) (string, error) {
 	// rather than in the OS-global temp dir. This ensures the stripped copy
 	// is within the same Go module as the original schema, which is required
 	// for packages.Load to resolve the module context correctly.
-	dst, err := os.MkdirTemp(filepath.Dir(srcDir), "ent-bootstrap-*")
+	dst, err := makeStagingDir(srcDir)
 	if err != nil {
-		return "", fmt.Errorf("bootstrap: tempdir: %w", err)
+		return "", fmt.Errorf("bootstrap: staging dir: %w", err)
 	}
 	// First pass: collect hook function counts across the whole source dir so
 	// that the second pass can emit correct make([]T, N) stubs.
@@ -491,9 +509,9 @@ func StageStrippedSchema(srcDir string) (string, error) {
 		return "", err
 	}
 	// packages.Load distinguishes import paths from filesystem paths by the
-	// presence of "./" / "../" / "/". MkdirTemp returns a path joined onto
-	// its dir argument, so if srcDir was "./src/ent/schema" the result is
-	// "src/ent/ent-bootstrap-XXXX" — which packages.Load then treats as an
+	// presence of "./" / "../" / "/". makeStagingDir returns a path joined onto
+	// srcDir's parent, so if srcDir was "./src/ent/schema" the result is
+	// "src/ent/ent-bootstrap-schema" — which packages.Load then treats as an
 	// import path and tries to resolve under GOROOT/src. Return an absolute
 	// path so packages.Load resolves it as a filesystem dir unambiguously.
 	abs, err := filepath.Abs(dst)

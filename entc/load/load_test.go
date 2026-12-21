@@ -5,6 +5,7 @@
 package load
 
 import (
+	"strings"
 	"testing"
 
 	"entgo.io/ent/schema/field"
@@ -22,6 +23,17 @@ func TestLoad(t *testing.T) {
 	require.Equal(t, "Group", spec.Schemas[0].Name, "ordered alphabetically")
 	require.Equal(t, "Tag", spec.Schemas[1].Name)
 	require.Equal(t, "User", spec.Schemas[2].Name)
+}
+
+// Go's build cache keys on the main file's name, so a name that varies between
+// runs relinks the loader every time.
+func TestLoaderFilenameStable(t *testing.T) {
+	require.Equal(t, "entc_example.com_ent_schema_main", filename("example.com/ent/schema"))
+}
+
+// "go run" rejects files named *_test.go.
+func TestLoaderFilenameNotTest(t *testing.T) {
+	require.False(t, strings.HasSuffix(filename("example.com/schema_test"), "_test"))
 }
 
 func TestLoadWrongPath(t *testing.T) {
