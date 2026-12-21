@@ -362,9 +362,10 @@ func schemaTemplates() ([]string, error) {
 	}, nil
 }
 
-// filename must not vary between runs: Go's build cache keys on it.
+// filename must not vary between runs: Go's build cache keys on it. The suffix
+// keeps a package named *_test from producing a file "go run" rejects.
 func filename(pkg string) string {
-	return "entc_" + strings.ReplaceAll(pkg, "/", "_")
+	return "entc_" + strings.ReplaceAll(pkg, "/", "_") + "_main"
 }
 
 // run 'go run' command and return its output.

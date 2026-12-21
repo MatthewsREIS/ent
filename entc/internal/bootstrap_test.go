@@ -309,6 +309,22 @@ func TestStageStrippedSchema_StablePath(t *testing.T) {
 	require.NoFileExists(t, filepath.Join(reclaimed, "gone.go"))
 }
 
+func TestStageStrippedSchema_UndeletableStaleDir(t *testing.T) {
+	src := filepath.Join(t.TempDir(), "schema")
+	require.NoError(t, os.Mkdir(src, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(src, "a.go"), []byte("package schema\n"), 0o644))
+	stale, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	old := time.Now().Add(-2 * stagingMaxAge)
+	require.NoError(t, os.Chtimes(stale, old, old))
+	require.NoError(t, os.Chmod(stale, 0o555))
+	t.Cleanup(func() { _ = os.Chmod(stale, 0o755) })
+
+	dst, err := StageStrippedSchema(src)
+	require.NoError(t, err)
+	require.FileExists(t, filepath.Join(dst, "a.go"))
+}
+
 func TestStageStrippedSchema_NonExistentSrc(t *testing.T) {
 	_, err := StageStrippedSchema("/this/path/does/not/exist")
 	require.Error(t, err)

@@ -456,9 +456,8 @@ func makeStagingDir(srcDir string) (string, error) {
 	parent := filepath.Dir(srcDir)
 	dst := filepath.Join(parent, "ent-bootstrap-"+filepath.Base(abs))
 	if fi, err := os.Stat(dst); err == nil && time.Since(fi.ModTime()) > stagingMaxAge {
-		if err := os.RemoveAll(dst); err != nil {
-			return "", err
-		}
+		// If this fails, Mkdir reports ErrExist and the unique name is used.
+		_ = os.RemoveAll(dst)
 	}
 	err = os.Mkdir(dst, 0o755)
 	if errors.Is(err, fs.ErrExist) {
