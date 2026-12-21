@@ -24,8 +24,8 @@ import (
 
 func f() string { return fmt.Sprint(u.Nil, Pi) }
 `
-	out, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.True(t, ok)
+	out, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.NoError(t, err)
 	s := string(out)
 	require.NotContains(t, s, `"strings"`)
 	require.Contains(t, s, `"fmt"`)
@@ -35,14 +35,14 @@ func f() string { return fmt.Sprint(u.Nil, Pi) }
 }
 
 func TestPruneUnusedImportsMissingQualifier(t *testing.T) {
-	_, ok := pruneUnusedImports("p.go", []byte("package p\n\nfunc f() { fmt.Println() }\n"), nil)
-	require.False(t, ok)
+	_, err := pruneUnusedImports("p.go", []byte("package p\n\nfunc f() { fmt.Println() }\n"), nil)
+	require.Error(t, err)
 }
 
 func TestPruneUnusedImportsShadowedQualifier(t *testing.T) {
 	src := "package p\n\nimport \"strings\"\n\ntype T struct{ Builder int }\n\nfunc f(strings T) int { return strings.Builder }\n"
-	out, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.True(t, ok)
+	out, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.NoError(t, err)
 	require.NotContains(t, string(out), `"strings"`)
 }
 
@@ -53,6 +53,17 @@ func TestFormatSourceMatchesGoimports(t *testing.T) {
 	got, err := FormatSource("p.go", []byte(src), nil)
 	require.NoError(t, err)
 	require.Equal(t, string(want), string(got))
+}
+
+func TestGoimportsFallbacks(t *testing.T) {
+	before := len(GoimportsFallbacks())
+	_, err := FormatSource("a.go", []byte("package p\n\nimport \"fmt\"\n\nfunc f() { fmt.Println() }\n"), nil)
+	require.NoError(t, err)
+	require.Len(t, GoimportsFallbacks(), before)
+	_, err = FormatSource("b.go", []byte("package p\n\nfunc f() { fmt.Println(os.Args) }\n"), nil)
+	require.NoError(t, err)
+	require.Len(t, GoimportsFallbacks(), before+1)
+	require.Contains(t, GoimportsFallbacks(), "b.go: no import for fmt, os")
 }
 
 func TestAssumedPackageName(t *testing.T) {
@@ -71,8 +82,8 @@ func TestAssumedPackageName(t *testing.T) {
 
 func TestPruneUnusedImportsSeveral(t *testing.T) {
 	src := "package p\n\nimport (\n\t\"bytes\"\n\t\"fmt\"\n\t\"io\"\n\t\"os\"\n\t\"strings\"\n)\n\nfunc f() string { return fmt.Sprint(os.Args) }\n"
-	out, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.True(t, ok)
+	out, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.NoError(t, err)
 	s := string(out)
 	for _, gone := range []string{`"bytes"`, `"io"`, `"strings"`} {
 		require.NotContains(t, s, gone)
@@ -83,25 +94,25 @@ func TestPruneUnusedImportsSeveral(t *testing.T) {
 
 func TestPruneUnusedImportsSiblingValueQualifier(t *testing.T) {
 	src := "package p\n\nimport \"fmt\"\n\nfunc f() string { return fmt.Sprint(Field.ID) }\n"
-	_, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.False(t, ok)
-	_, ok = pruneUnusedImports("p.go", []byte(src), map[string]map[string]bool{"q": {"Field": true}})
-	require.False(t, ok, "a name declared by another package in the directory does not count")
-	out, ok := pruneUnusedImports("p.go", []byte(src), map[string]map[string]bool{"p": {"Field": true}})
-	require.True(t, ok)
+	_, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.Error(t, err)
+	_, err = pruneUnusedImports("p.go", []byte(src), map[string]map[string]bool{"q": {"Field": true}})
+	require.EqualError(t, err, "no import for Field", "a name declared by another package in the directory does not count")
+	out, err := pruneUnusedImports("p.go", []byte(src), map[string]map[string]bool{"p": {"Field": true}})
+	require.NoError(t, err)
 	require.Contains(t, string(out), `"fmt"`)
 }
 
 func TestPruneUnusedImportsUppercasePackageQualifier(t *testing.T) {
 	src := "package p\n\nimport \"example.com/sdk\"\n\nfunc f() { SDK.Value() }\n"
-	_, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.False(t, ok)
+	_, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.Error(t, err)
 }
 
 func TestPruneUnusedImportsKeepsCgoImport(t *testing.T) {
 	src := "package p\n\n// #include <stdio.h>\nimport \"C\"\n\nimport \"fmt\"\n\nfunc f() {}\n"
-	out, ok := pruneUnusedImports("p.go", []byte(src), nil)
-	require.True(t, ok)
+	out, err := pruneUnusedImports("p.go", []byte(src), nil)
+	require.NoError(t, err)
 	require.Contains(t, string(out), `import "C"`)
 	require.NotContains(t, string(out), `"fmt"`)
 }
