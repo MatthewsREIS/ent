@@ -1,3 +1,7 @@
+// Copyright 2019-present Facebook Inc. All rights reserved.
+// This source code is licensed under the Apache 2.0 license found
+// in the LICENSE file in the root directory of this source tree.
+
 package entfield
 
 import (
@@ -19,6 +23,23 @@ type Numeric interface {
 	~int | ~int8 | ~int16 | ~int32 | ~int64 |
 		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 |
 		~float32 | ~float64
+}
+
+// scannedIn builds a membership predicate (sql.In or sql.NotIn) over values
+// passed through a field's custom scanner.
+func scannedIn[T any](col string, scan func(T) (driver.Value, error), vs []T, op func(string, ...any) *sql.Predicate) P {
+	return func(s *sql.Selector) {
+		scanned := make([]any, len(vs))
+		for i, v := range vs {
+			val, err := scan(v)
+			if err != nil {
+				s.AddError(err)
+				return
+			}
+			scanned[i] = val
+		}
+		s.Where(op(s.C(col), scanned...))
+	}
 }
 
 // String is a generic handle for string-based fields.
@@ -82,18 +103,7 @@ func (f String[T]) NEQ(v T) P {
 // In returns a predicate for membership.
 func (f String[T]) In(vs ...T) P {
 	if f.scan != nil {
-		return func(s *sql.Selector) {
-			scanned := make([]any, len(vs))
-			for i, v := range vs {
-				val, err := f.scan(v)
-				if err != nil {
-					s.AddError(err)
-					return
-				}
-				scanned[i] = val
-			}
-			s.Where(sql.In(s.C(f.col), scanned...))
-		}
+		return scannedIn(f.col, f.scan, vs, sql.In)
 	}
 	v := make([]any, len(vs))
 	for i, val := range vs {
@@ -105,18 +115,7 @@ func (f String[T]) In(vs ...T) P {
 // NotIn returns a predicate for non-membership.
 func (f String[T]) NotIn(vs ...T) P {
 	if f.scan != nil {
-		return func(s *sql.Selector) {
-			scanned := make([]any, len(vs))
-			for i, v := range vs {
-				val, err := f.scan(v)
-				if err != nil {
-					s.AddError(err)
-					return
-				}
-				scanned[i] = val
-			}
-			s.Where(sql.NotIn(s.C(f.col), scanned...))
-		}
+		return scannedIn(f.col, f.scan, vs, sql.NotIn)
 	}
 	v := make([]any, len(vs))
 	for i, val := range vs {
@@ -727,18 +726,7 @@ func (f Value[T]) NEQ(v T) P {
 // In returns a predicate for membership.
 func (f Value[T]) In(vs ...T) P {
 	if f.scan != nil {
-		return func(s *sql.Selector) {
-			scanned := make([]any, len(vs))
-			for i, v := range vs {
-				val, err := f.scan(v)
-				if err != nil {
-					s.AddError(err)
-					return
-				}
-				scanned[i] = val
-			}
-			s.Where(sql.In(s.C(f.col), scanned...))
-		}
+		return scannedIn(f.col, f.scan, vs, sql.In)
 	}
 	return sql.FieldIn(f.col, vs...)
 }
@@ -746,18 +734,7 @@ func (f Value[T]) In(vs ...T) P {
 // NotIn returns a predicate for non-membership.
 func (f Value[T]) NotIn(vs ...T) P {
 	if f.scan != nil {
-		return func(s *sql.Selector) {
-			scanned := make([]any, len(vs))
-			for i, v := range vs {
-				val, err := f.scan(v)
-				if err != nil {
-					s.AddError(err)
-					return
-				}
-				scanned[i] = val
-			}
-			s.Where(sql.NotIn(s.C(f.col), scanned...))
-		}
+		return scannedIn(f.col, f.scan, vs, sql.NotIn)
 	}
 	return sql.FieldNotIn(f.col, vs...)
 }

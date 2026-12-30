@@ -14,7 +14,8 @@ import (
 )
 
 func TestIntegration_AllPassesAgainstEdgesFixture(t *testing.T) {
-	_, here, _, _ := runtime.Caller(0)
+	_, here, _, ok := runtime.Caller(0)
+	require.True(t, ok)
 	root := filepath.Join(filepath.Dir(here), "..", "..")
 	descsDir := filepath.Join(root, "entc/integration/privacy/ent/internal")
 
@@ -50,7 +51,8 @@ func TestIntegration_AllPassesAgainstEdgesFixture(t *testing.T) {
 }
 
 func TestIntegration_RewritePrivacyFixtureHooks(t *testing.T) {
-	_, here, _, _ := runtime.Caller(0)
+	_, here, _, ok := runtime.Caller(0)
+	require.True(t, ok)
 	root := filepath.Join(filepath.Dir(here), "..", "..")
 	descsDir := filepath.Join(root, "entc/integration/privacy/ent/internal")
 
