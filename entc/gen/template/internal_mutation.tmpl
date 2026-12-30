@@ -297,13 +297,13 @@ func With{{ $n.Name }}IDsFunc(fn func(context.Context, ...predicate.{{ $n.Name }
 	}
 }
 {{ end }}
-{{- end }}
 
 {{- /* Additional fields can be added by fork-specific xtemplate hooks. */}}
 {{- with $tmpls := matchTemplate "mutation/fields/*"  }}
 	{{- range $tmpl := $tmpls }}
 		{{- xtemplate $tmpl $n }}
 	{{- end }}
+{{- end }}
 {{- end }}
 
 {{ end }}

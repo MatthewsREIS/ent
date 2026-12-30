@@ -335,7 +335,8 @@ func TestGeneratedSchemaConfigDescriptorPathsCompile(t *testing.T) {
 // TestGraph_Gen_ViewQueryScansRows covers views (ent.View): a view has no
 // mutation, but its queries still need the entity model and the descriptor
 // that row scanning reads. Views once generated neither, so any schema with a
-// view failed to compile.
+// view failed to compile. The extension template writes mutation code, which
+// must reach the User entity and skip the view.
 func TestGraph_Gen_ViewQueryScansRows(t *testing.T) {
 	mod := writeTempModule(t, "viewregen")
 	target := filepath.Join(mod, "ent")
@@ -344,6 +345,12 @@ func TestGraph_Gen_ViewQueryScansRows(t *testing.T) {
 		Package: "viewregen/ent",
 		Target:  target,
 		Storage: drivers[0],
+		Templates: []*Template{
+			MustParse(NewTemplate("changed").Parse(`{{ define "mutation/fields/changed" }}
+				// {{ $.Name }}ChangedFields returns the fields m sets.
+				func {{ $.Name }}ChangedFields(m *{{ $.MutationName }}) []string { return m.Fields() }
+			{{ end }}`)),
+		},
 	}, &load.Schema{
 		Name: "User",
 		Fields: []*load.Field{
@@ -368,6 +375,8 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
+	"viewregen/ent/internal"
+	"viewregen/ent/user"
 
 	"github.com/DATA-DOG/go-sqlmock"
 )
@@ -386,6 +395,10 @@ func TestViewQueryScansRows(t *testing.T) {
 	}
 	if len(users) != 2 || users[0].Name != "a8m" || users[1].Name != "nati" {
 		t.Fatalf("unexpected view rows: %v", users)
+	}
+	create := client.User.Create().With(user.Field.Name.Set("a8m"))
+	if got := internal.UserChangedFields(create.Mutation()); len(got) != 1 || got[0] != "name" {
+		t.Fatalf("unexpected changed fields: %v", got)
 	}
 }
 `), 0644))
