@@ -57,12 +57,6 @@ Each directory has its own schema (in `ent/schema/`) and test file:
 - Direct access to edge records.
 - Schema: User ↔ Group via GroupUser entity.
 
-### gremlin/
-**Tests:** Gremlin graph database backend.
-- CosmosDB, JanusGraph compatibility.
-- Graph traversal queries and predicates.
-- Gremlin-specific features and operations.
-
 ### hooks/
 **Tests:** Lifecycle hooks on create, update, delete.
 - Hook registration and execution.
@@ -117,7 +111,6 @@ Each directory has its own schema (in `ent/schema/`) and test file:
   - PostgreSQL
   - MySQL
   - SQLite (in-memory, no container)
-  - Gremlin (optional for graph tests)
 
 ```bash
 # Run database services
@@ -136,7 +129,6 @@ Tests support multiple database dialects:
 - SQLite (default, in-memory)
 - MySQL
 - PostgreSQL
-- Gremlin (graph database)
 
 ## Test Organization
 
@@ -240,7 +232,8 @@ All tests run against:
 - **sqlite3** - In-memory, lightweight, always available
 - **mysql** - Via Docker, full SQL feature set
 - **postgres** - Via Docker, advanced SQL features
-- **gremlin** - Graph database, selected tests only
+
+Gremlin has no integration suite: code generated for it does not compile (see "Known regression: gremlin storage backend" in `MIGRATION.md`).
 
 ## Common Test Utilities (enttest/)
 
@@ -297,5 +290,4 @@ go test -v ./...
 
 - `entgo.io/ent/entc/gen` - Code generation engine
 - `entgo.io/ent/dialect/sql` - SQL dialect
-- `entgo.io/ent/dialect/gremlin` - Gremlin dialect
 - Database drivers: `github.com/lib/pq`, `github.com/go-sql-driver/mysql`

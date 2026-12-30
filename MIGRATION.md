@@ -179,9 +179,9 @@ The dispatch is heuristic — the tool matches method-name shape and looks up th
 
 ### Known regression: gremlin storage backend
 
-PR 5's `internal_mutation.tmpl` rewrite did not include a `{{ if eq $.Storage.Name "sql" }}` guard. As a result, gremlin-storage entities now emit `func(*sql.Selector)` predicates that don't match gremlin's `func(*dsl.Traversal)` predicate type, causing `entc/integration/gremlin/...` to fail to build.
+PR 5's `internal_mutation.tmpl` rewrite did not include a `{{ if eq $.Storage.Name "sql" }}` guard. As a result, gremlin-storage entities now emit `func(*sql.Selector)` predicates that don't match gremlin's `func(*dsl.Traversal)` predicate type, so code generated for gremlin does not compile. The `entc/integration/gremlin` suite that covered it was removed, which leaves the gremlin backend without end-to-end tests; `dialect/gremlin` keeps its unit tests.
 
-The matthewsreis fork doesn't use gremlin; this is documented as a known issue rather than fixed in PR 5. Restoring gremlin support requires either:
+The matthewsreis fork doesn't use gremlin; this is documented as a known issue rather than fixed in PR 5. Restoring gremlin support means bringing the suite back from git history and either:
 - An `{{ else }}` branch in `internal_mutation.tmpl` that emits the pre-PR-5 per-entity mutation template content for gremlin storage, or
 - Making `runtime/entbuilder.Mutation[T]` dialect-agnostic (parameterising the predicate type)
 
