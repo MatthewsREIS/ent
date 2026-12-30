@@ -111,7 +111,7 @@ Let's write the code for populating the vertices and the edges to the graph:
 func Gen(ctx context.Context, client *ent.Client) error {
 	hub, err := client.Group.
 		Create().
-		SetName("Github").
+		With(group.Field.Name.Set("Github")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("failed creating the group: %w", err)
@@ -120,41 +120,40 @@ func Gen(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	dan := client.User.
 		Create().
-		SetAge(29).
-		SetName("Dan").
-		AddManage(hub).
+		With(user.Field.Age.Set(29), user.Field.Name.Set("Dan"), user.Edge.Manage.AddIDs(hub.ID)).
 		SaveX(ctx)
 
 	// Create "Ariel" and its pets.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("Ariel").
-		AddGroups(hub).
-		AddFriends(dan).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("Ariel"),
+			user.Edge.Groups.AddIDs(hub.ID),
+			user.Edge.Friends.AddIDs(dan.ID),
+		).
 		SaveX(ctx)
 	pedro := client.Pet.
 		Create().
-		SetName("Pedro").
-		SetOwner(a8m).
+		With(pet.Field.Name.Set("Pedro"), pet.Edge.Owner.SetID(a8m.ID)).
 		SaveX(ctx)
 	xabi := client.Pet.
 		Create().
-		SetName("Xabi").
-		SetOwner(a8m).
+		With(pet.Field.Name.Set("Xabi"), pet.Edge.Owner.SetID(a8m.ID)).
 		SaveX(ctx)
 
 	// Create "Alex" and its pets.
 	alex := client.User.
 		Create().
-		SetAge(37).
-		SetName("Alex").
+		With(user.Field.Age.Set(37), user.Field.Name.Set("Alex")).
 		SaveX(ctx)
 	coco := client.Pet.
 		Create().
-		SetName("Coco").
-		SetOwner(alex).
-		AddFriends(pedro).
+		With(
+			pet.Field.Name.Set("Coco"),
+			pet.Edge.Owner.SetID(alex.ID),
+			pet.Edge.Friends.AddIDs(pedro.ID),
+		).
 		SaveX(ctx)
 
 	fmt.Println("Pets created:", pedro, xabi, coco)
@@ -174,15 +173,18 @@ and requests their owners.
 
 ```go
 func Traverse(ctx context.Context, client *ent.Client) error {
-	owner, err := client.Group.			// GroupClient.
-		Query().                     	// Query builder.
-		Where(group.Name("Github")). 	// Filter only Github group (only 1).
-		QueryAdmin().                	// Getting Dan.
-		QueryFriends().              	// Getting Dan's friends: [Ariel].
-		QueryPets().                 	// Their pets: [Pedro, Xabi].
-		QueryFriends().              	// Pedro's friends: [Coco], Xabi's friends: [].
-		QueryOwner().                	// Coco's owner: Alex.
-		Only(ctx)                    	// Expect only one entity to return in the query.
+	// Filter only GitHub group (only 1).
+	hub := client.Group.
+		Query().
+		Where(group.Field.Name.EQ("Github"))
+	admins := ent.QueryGroupAdminFromQuery(hub)      // Getting Dan.
+	friends := ent.QueryUserFriendsFromQuery(admins) // Getting Dan's friends: [Ariel].
+	pets := ent.QueryUserPetsFromQuery(friends)      // Their pets: [Pedro, Xabi].
+	// Pedro's friends: [Coco], Xabi's friends: [].
+	petFriends := ent.QueryPetFriendsFromQuery(pets)
+	// Coco's owner: Alex.
+	owner, err := ent.QueryPetOwnerFromQuery(petFriends).
+		Only(ctx) // Expect only one entity to return in the query.
 	if err != nil {
 		return fmt.Errorf("failed querying the owner: %w", err)
 	}
@@ -201,16 +203,10 @@ We want to get all pets (entities) that have an `owner` (`edge`) that is a `frie
 (edge) of some group `admin` (edge).
 
 ```go
-func Traverse(ctx context.Context, client *ent.Client) error {
+func Traverse2(ctx context.Context, client *ent.Client) error {
 	pets, err := client.Pet.
 		Query().
-		Where(
-			pet.HasOwnerWith(
-				user.HasFriendsWith(
-					user.HasManage(),
-				),
-			),
-		).
+		Where(pet.Edge.Owner.HasWith(user.Edge.Friends.HasWith(user.Edge.Manage.Has()))).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed querying the pets: %w", err)
@@ -269,37 +265,42 @@ The API for interacting with these edges is as follows:
 func Do(ctx context.Context, client *ent.Client) error {
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("Mashraki").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("Mashraki")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
 	}
-	log.Println("user:", a8m)
+	fmt.Println("user:", a8m)
+	expired, err := time.Parse(time.RFC3339, "2019-12-08T15:04:05Z")
+	if err != nil {
+		return err
+	}
 	card1, err := client.Card.
 		Create().
-		SetOwner(a8m).
-		SetNumber("1020").
-		SetExpired(time.Now().Add(time.Minute)).
+		With(
+			card.Edge.Owner.SetID(a8m.ID),
+			card.Field.Number.Set("1020"),
+			card.Field.Expired.Set(expired),
+		).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating card: %w", err)
 	}
-	log.Println("card:", card1)
+	fmt.Println("card:", card1)
 	// Only returns the card of the user,
 	// and expects that there's only one.
-	card2, err := a8m.QueryCard().Only(ctx)
+	card2, err := ent.QueryUserCard(client.User, a8m).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("querying card: %w", err)
-    }
-	log.Println("card:", card2)
+	}
+	fmt.Println("card:", card2)
 	// The Card entity is able to query its owner using
 	// its back-reference.
-	owner, err := card2.QueryOwner().Only(ctx)
+	owner, err := ent.QueryCardOwner(client.Card, card2).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("querying owner: %w", err)
-    }
-	log.Println("owner:", owner)
+	}
+	fmt.Println("owner:", owner)
 	return nil
 }
 ```
@@ -352,7 +353,7 @@ The API for interacting with these edges is as follows:
 func Do(ctx context.Context, client *ent.Client) error {
 	head, err := client.Node.
 		Create().
-		SetValue(1).
+		With(node.Field.Value.Set(1)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating the head: %w", err)
@@ -362,8 +363,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	for i := 0; i < 4; i++ {
 		curr, err = client.Node.
 			Create().
-			SetValue(curr.Value + 1).
-			SetPrev(curr).
+			With(node.Field.Value.Set(curr.Value+1), node.Edge.Prev.SetID(curr.ID)).
 			Save(ctx)
 		if err != nil {
 			return err
@@ -371,8 +371,8 @@ func Do(ctx context.Context, client *ent.Client) error {
 	}
 
 	// Loop over the list and print it. `FirstX` panics if an error occur.
-	for curr = head; curr != nil; curr = curr.QueryNext().FirstX(ctx) {
-		fmt.Printf("%d ", curr.Value)
+	for curr = head; curr != nil; curr = ent.QueryNodeNext(client.Node, curr).FirstX(ctx) {
+		fmt.Printf(" %d", curr.Value)
 	}
 	// Output: 1 2 3 4 5
 
@@ -380,22 +380,23 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// The tail of the list, has no "next".
 	tail, err := client.Node.
 		Query().
-		Where(node.Not(node.HasNext())).
+		Where(node.Not(node.Edge.Next.Has())).
 		Only(ctx)
 	if err != nil {
 		return fmt.Errorf("getting the tail of the list: %v", tail)
 	}
-	tail, err = tail.Update().SetNext(head).Save(ctx)
+	tail, err = client.Node.UpdateOne(tail).With(node.Edge.Next.SetID(head.ID)).Save(ctx)
 	if err != nil {
 		return err
 	}
 	// Check that the change actually applied:
-	prev, err := head.QueryPrev().Only(ctx)
+	prev, err := ent.QueryNodePrev(client.Node, head).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("getting head's prev: %w", err)
 	}
 	fmt.Printf("\n%v", prev.Value == tail.Value)
 	// Output: true
+
 	return nil
 }
 ```
@@ -428,17 +429,14 @@ The API for interacting with this edge is as follows:
 func Do(ctx context.Context, client *ent.Client) error {
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
 	}
 	nati, err := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		SetSpouse(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Spouse.SetID(a8m.ID)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
@@ -446,11 +444,11 @@ func Do(ctx context.Context, client *ent.Client) error {
 
 	// Query the spouse edge.
 	// Unlike `Only`, `OnlyX` panics if an error occurs.
-	spouse := nati.QuerySpouse().OnlyX(ctx)
+	spouse := ent.QueryUserSpouse(client.User, nati).OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: a8m
 
-	spouse = a8m.QuerySpouse().OnlyX(ctx)
+	spouse = ent.QueryUserSpouse(client.User, a8m).OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: nati
 
@@ -458,7 +456,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Count`, `CountX` panics if an error occurs.
 	count := client.User.
 		Query().
-		Where(user.HasSpouse()).
+		Where(user.Edge.Spouse.Has()).
 		CountX(ctx)
 	fmt.Println(count)
 	// Output: 2
@@ -466,7 +464,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Get the user, that has a spouse with name="a8m".
 	spouse = client.User.
 		Query().
-		Where(user.HasSpouseWith(user.Name("a8m"))).
+		Where(user.Edge.Spouse.HasWith(user.Field.Name.EQ("a8m"))).
 		OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: nati
@@ -515,14 +513,14 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Create the 2 pets.
 	pedro, err := client.Pet.
 		Create().
-		SetName("pedro").
+		With(pet.Field.Name.Set("pedro")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating pet: %w", err)
 	}
 	lola, err := client.Pet.
 		Create().
-		SetName("lola").
+		With(pet.Field.Name.Set("lola")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating pet: %w", err)
@@ -530,9 +528,11 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Create the user, and add its pets on the creation.
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
-		AddPets(pedro, lola).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("a8m"),
+			user.Edge.Pets.AddIDs(pedro.ID, lola.ID),
+		).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
@@ -541,15 +541,14 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Output: User(id=1, age=30, name=a8m)
 
 	// Query the owner. Unlike `Only`, `OnlyX` panics if an error occurs.
-	owner := pedro.QueryOwner().OnlyX(ctx)
+	owner := ent.QueryPetOwner(client.Pet, pedro).OnlyX(ctx)
 	fmt.Println(owner.Name)
 	// Output: a8m
 
 	// Traverse the sub-graph. Unlike `Count`, `CountX` panics if an error occurs.
-	count := pedro.
-		QueryOwner(). // a8m
-		QueryPets().  // pedro, lola
-		CountX(ctx)   // count
+	owners := ent.QueryPetOwner(client.Pet, pedro) // a8m
+	pets := ent.QueryUserPetsFromQuery(owners)     // pedro, lola
+	count := pets.CountX(ctx)                      // count
 	fmt.Println(count)
 	// Output: 2
 	return nil
@@ -602,11 +601,12 @@ The API for interacting with these edges is as follows:
 func Do(ctx context.Context, client *ent.Client) error {
 	root, err := client.Node.
 		Create().
-		SetValue(2).
+		With(node.Field.Value.Set(2)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating the root: %w", err)
 	}
+
 	// Add additional nodes to the tree:
 	//
 	//       2
@@ -615,26 +615,23 @@ func Do(ctx context.Context, client *ent.Client) error {
 	//        /   \
 	//       3     5
 	//
+
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	n1 := client.Node.
 		Create().
-		SetValue(1).
-		SetParent(root).
+		With(node.Field.Value.Set(1), node.Edge.Parent.SetID(root.ID)).
 		SaveX(ctx)
 	n4 := client.Node.
 		Create().
-		SetValue(4).
-		SetParent(root).
+		With(node.Field.Value.Set(4), node.Edge.Parent.SetID(root.ID)).
 		SaveX(ctx)
 	n3 := client.Node.
 		Create().
-		SetValue(3).
-		SetParent(n4).
+		With(node.Field.Value.Set(3), node.Edge.Parent.SetID(n4.ID)).
 		SaveX(ctx)
 	n5 := client.Node.
 		Create().
-		SetValue(5).
-		SetParent(n4).
+		With(node.Field.Value.Set(5), node.Edge.Parent.SetID(n4.ID)).
 		SaveX(ctx)
 
 	fmt.Println("Tree leafs", []int{n1.Value, n3.Value, n5.Value})
@@ -643,10 +640,10 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Get all leafs (nodes without children).
 	// Unlike `Int`, `IntX` panics if an error occurs.
 	ints := client.Node.
-		Query().                             // All nodes.
-		Where(node.Not(node.HasChildren())). // Only leafs.
-		Order(ent.Asc(node.FieldValue)).     // Order by their `value` field.
-		GroupBy(node.FieldValue).            // Extract only the `value` field.
+		Query().                                   // All nodes.
+		Where(node.Not(node.Edge.Children.Has())). // Only leafs.
+		Order(ent.Asc(node.FieldValue)).           // Order by their `value` field.
+		GroupBy(node.FieldValue).                  // Extract only the `value` field.
 		IntsX(ctx)
 	fmt.Println(ints)
 	// Output: [1 3 5]
@@ -655,10 +652,10 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Only`, `OnlyX` panics if an error occurs.
 	orphan := client.Node.
 		Query().
-		Where(node.Not(node.HasParent())).
+		Where(node.Not(node.Edge.Parent.Has())).
 		OnlyX(ctx)
 	fmt.Println(orphan)
-	// Output: Node(id=1, value=2)
+	// Output: Node(id=1, value=2, parent_id=0)
 
 	return nil
 }
@@ -701,37 +698,38 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	hub := client.Group.
 		Create().
-		SetName("GitHub").
+		With(group.Field.Name.Set("GitHub")).
 		SaveX(ctx)
 	lab := client.Group.
 		Create().
-		SetName("GitLab").
+		With(group.Field.Name.Set("GitLab")).
 		SaveX(ctx)
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
-		AddGroups(hub, lab).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("a8m"),
+			user.Edge.Groups.AddIDs(hub.ID, lab.ID),
+		).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddGroups(hub).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Groups.AddIDs(hub.ID)).
 		SaveX(ctx)
 
 	// Query the edges.
-	groups, err := a8m.
-		QueryGroups().
+	groups, err := ent.QueryUserGroups(client.User, a8m).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("querying a8m groups: %w", err)
 	}
+	slices.SortStableFunc(groups, func(i, j *ent.Group) int {
+		return i.ID - j.ID
+	})
 	fmt.Println(groups)
 	// Output: [Group(id=1, name=GitHub) Group(id=2, name=GitLab)]
 
-	groups, err = nati.
-		QueryGroups().
+	groups, err = ent.QueryUserGroups(client.User, nati).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("querying nati groups: %w", err)
@@ -740,16 +738,22 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Output: [Group(id=1, name=GitHub)]
 
 	// Traverse the graph.
-	users, err := a8m.
-		QueryGroups().                                           // [hub, lab]
-		Where(group.Not(group.HasUsersWith(user.Name("nati")))). // [lab]
-		QueryUsers().                                            // [a8m]
-		QueryGroups().                                           // [hub, lab]
-		QueryUsers().                                            // [a8m, nati]
+	// [hub, lab] => [lab]
+	labs := ent.QueryUserGroups(client.User, a8m).
+		Where(group.Not(group.Edge.Users.HasWith(user.Field.Name.EQ("nati"))))
+	// [a8m]
+	members := ent.QueryGroupUsersFromQuery(labs)
+	// [hub, lab]
+	joined := ent.QueryUserGroupsFromQuery(members)
+	// [a8m, nati]
+	users, err := ent.QueryGroupUsersFromQuery(joined).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("traversing the graph: %w", err)
 	}
+	slices.SortStableFunc(users, func(i, j *ent.User) int {
+		return i.ID - j.ID
+	})
 	fmt.Println(users)
 	// Output: [User(id=1, age=30, name=a8m) User(id=2, age=28, name=nati)]
 	return nil
@@ -800,39 +804,36 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddFollowers(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Followers.AddIDs(a8m.ID)).
 		SaveX(ctx)
 
 	// Query following/followers:
 
-	flw := a8m.QueryFollowing().AllX(ctx)
+	flw := ent.QueryUserFollowing(client.User, a8m).AllX(ctx)
 	fmt.Println(flw)
 	// Output: [User(id=2, age=28, name=nati)]
 
-	flr := a8m.QueryFollowers().AllX(ctx)
+	flr := ent.QueryUserFollowers(client.User, a8m).AllX(ctx)
 	fmt.Println(flr)
 	// Output: []
 
-	flw = nati.QueryFollowing().AllX(ctx)
+	flw = ent.QueryUserFollowing(client.User, nati).AllX(ctx)
 	fmt.Println(flw)
 	// Output: []
 
-	flr = nati.QueryFollowers().AllX(ctx)
+	flr = ent.QueryUserFollowers(client.User, nati).AllX(ctx)
 	fmt.Println(flr)
 	// Output: [User(id=1, age=30, name=a8m)]
 
 	// Traverse the graph:
 
-	ages := nati.
-		QueryFollowers().       // [a8m]
-		QueryFollowing().       // [nati]
+	followers := ent.QueryUserFollowers(client.User, nati)  // [a8m]
+	following := ent.QueryUserFollowingFromQuery(followers) // [nati]
+	ages := following.
 		GroupBy(user.FieldAge). // [28]
 		IntsX(ctx)
 	fmt.Println(ages)
@@ -840,7 +841,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 
 	names := client.User.
 		Query().
-		Where(user.Not(user.HasFollowers())).
+		Where(user.Not(user.Edge.Followers.Has())).
 		GroupBy(user.FieldName).
 		StringsX(ctx)
 	fmt.Println(names)
@@ -878,25 +879,20 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddFriends(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Friends.AddIDs(a8m.ID)).
 		SaveX(ctx)
 
 	// Query friends. Unlike `All`, `AllX` panics if an error occurs.
-	friends := nati.
-		QueryFriends().
+	friends := ent.QueryUserFriends(client.User, nati).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=1, age=30, name=a8m)]
 
-	friends = a8m.
-		QueryFriends().
+	friends = ent.QueryUserFriends(client.User, a8m).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=2, age=28, name=nati)]
@@ -904,7 +900,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Query the graph:
 	friends = client.User.
 		Query().
-		Where(user.HasFriends()).
+		Where(user.Edge.Friends.Has()).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=1, age=30, name=a8m) User(id=2, age=28, name=nati)]
@@ -988,32 +984,29 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	tlv := client.City.
 		Create().
-		SetName("TLV").
+		With(city.Field.Name.Set("TLV")).
 		SaveX(ctx)
 	nyc := client.City.
 		Create().
-		SetName("NYC").
+		With(city.Field.Name.Set("NYC")).
 		SaveX(ctx)
 	// Add a street "ST" to "TLV".
 	client.Street.
 		Create().
-		SetName("ST").
-		SetCity(tlv).
+		With(street.Field.Name.Set("ST"), street.Edge.City.SetID(tlv.ID)).
 		SaveX(ctx)
 	// This operation fails because "ST"
 	// was already created under "TLV".
 	if err := client.Street.
 		Create().
-		SetName("ST").
-		SetCity(tlv).
+		With(street.Field.Name.Set("ST"), street.Edge.City.SetID(tlv.ID)).
 		Exec(ctx); err == nil {
 		return fmt.Errorf("expecting creation to fail")
 	}
 	// Add a street "ST" to "NYC".
 	client.Street.
 		Create().
-		SetName("ST").
-		SetCity(nyc).
+		With(street.Field.Name.Set("ST"), street.Edge.City.SetID(nyc.ID)).
 		SaveX(ctx)
 	return nil
 }
