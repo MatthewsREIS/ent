@@ -74,7 +74,7 @@ func QueryUserPets(c *user.UserClient, _m *user.User) *pet.PetQuery {
 			sqlgraph.To(pet.Table, pet.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PetsTable, user.PetsColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -101,6 +101,7 @@ func QueryUserPetsFromQuery(q *user.UserQuery) *pet.PetQuery {
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PetsTable, user.PetsColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -120,10 +121,11 @@ func LoadUserFriends(ctx context.Context, query *user.UserQuery, nodes []*user.U
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(user.FriendsTable)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(user.FriendsPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(user.FriendsPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(user.FriendsPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(user.FriendsPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(user.FriendsPrimaryKey[0]))
+		s.Select(joinV.C(user.FriendsPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -196,7 +198,7 @@ func QueryUserFriends(c *user.UserClient, _m *user.User) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, user.FriendsTable, user.FriendsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -223,6 +225,7 @@ func QueryUserFriendsFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, user.FriendsTable, user.FriendsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

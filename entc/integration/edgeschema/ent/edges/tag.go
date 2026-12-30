@@ -36,10 +36,11 @@ func LoadTagTweets(ctx context.Context, query *tweet.TweetQuery, nodes []*tag.Ta
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(tag.TweetsTable)
-		s.Join(joinT).On(s.C(tweet.FieldID), joinT.C(tag.TweetsPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(tag.TweetsPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(tweet.FieldID), joinV.C(tag.TweetsPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(tag.TweetsPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(tag.TweetsPrimaryKey[0]))
+		s.Select(joinV.C(tag.TweetsPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -112,7 +113,7 @@ func QueryTagTweets(c *tag.TagClient, _m *tag.Tag) *tweet.TweetQuery {
 			sqlgraph.To(tweet.Table, tweet.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, tag.TweetsTable, tag.TweetsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -139,6 +140,7 @@ func QueryTagTweetsFromQuery(q *tag.TagQuery) *tweet.TweetQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, tag.TweetsTable, tag.TweetsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -158,10 +160,11 @@ func LoadTagGroups(ctx context.Context, query *group.GroupQuery, nodes []*tag.Ta
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(tag.GroupsTable)
-		s.Join(joinT).On(s.C(group.FieldID), joinT.C(tag.GroupsPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(tag.GroupsPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(group.FieldID), joinV.C(tag.GroupsPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(tag.GroupsPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(tag.GroupsPrimaryKey[0]))
+		s.Select(joinV.C(tag.GroupsPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -234,7 +237,7 @@ func QueryTagGroups(c *tag.TagClient, _m *tag.Tag) *group.GroupQuery {
 			sqlgraph.To(group.Table, group.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, tag.GroupsTable, tag.GroupsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -261,6 +264,7 @@ func QueryTagGroupsFromQuery(q *tag.TagQuery) *group.GroupQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, tag.GroupsTable, tag.GroupsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -321,7 +325,7 @@ func QueryTagTweetTags(c *tag.TagClient, _m *tag.Tag) *tweettag.TweetTagQuery {
 			sqlgraph.To(tweettag.Table, tweettag.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, tag.TweetTagsTable, tag.TweetTagsColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -348,6 +352,7 @@ func QueryTagTweetTagsFromQuery(q *tag.TagQuery) *tweettag.TweetTagQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, tag.TweetTagsTable, tag.TweetTagsColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -408,7 +413,7 @@ func QueryTagGroupTags(c *tag.TagClient, _m *tag.Tag) *grouptag.GroupTagQuery {
 			sqlgraph.To(grouptag.Table, grouptag.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, tag.GroupTagsTable, tag.GroupTagsColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -435,6 +440,7 @@ func QueryTagGroupTagsFromQuery(q *tag.TagQuery) *grouptag.GroupTagQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, tag.GroupTagsTable, tag.GroupTagsColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

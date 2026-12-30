@@ -75,7 +75,7 @@ func QueryPetOwner(c *pet.PetClient, _m *pet.Pet) *user.UserQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.Pet
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -101,7 +101,11 @@ func QueryPetOwnerFromQuery(q *pet.PetQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, pet.OwnerTable, pet.OwnerColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.Pet
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

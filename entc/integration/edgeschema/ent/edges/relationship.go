@@ -65,8 +65,10 @@ func WithRelationshipUser(q *relationship.RelationshipQuery, opts ...func(*user.
 
 // QueryRelationshipUser returns a user.UserQuery for the "user" edge of a given relationship.Relationship.
 func QueryRelationshipUser(c *relationship.RelationshipClient, _m *relationship.Relationship) *user.UserQuery {
-	query := user.NewUserClient(c.Config).Query()
-	return query
+	return QueryRelationshipUserFromQuery(c.Query().Where(
+		relationship.Field.UserID.EQ(_m.UserID),
+		relationship.Field.RelativeID.EQ(_m.RelativeID),
+	))
 }
 
 // QueryRelationshipUserFromQuery returns a user.UserQuery that traverses the "user" edge
@@ -89,6 +91,7 @@ func QueryRelationshipUserFromQuery(q *relationship.RelationshipQuery) *user.Use
 			sqlgraph.Edge(sqlgraph.M2O, false, relationship.UserTable, relationship.UserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -141,8 +144,10 @@ func WithRelationshipRelative(q *relationship.RelationshipQuery, opts ...func(*u
 
 // QueryRelationshipRelative returns a user.UserQuery for the "relative" edge of a given relationship.Relationship.
 func QueryRelationshipRelative(c *relationship.RelationshipClient, _m *relationship.Relationship) *user.UserQuery {
-	query := user.NewUserClient(c.Config).Query()
-	return query
+	return QueryRelationshipRelativeFromQuery(c.Query().Where(
+		relationship.Field.UserID.EQ(_m.UserID),
+		relationship.Field.RelativeID.EQ(_m.RelativeID),
+	))
 }
 
 // QueryRelationshipRelativeFromQuery returns a user.UserQuery that traverses the "relative" edge
@@ -165,6 +170,7 @@ func QueryRelationshipRelativeFromQuery(q *relationship.RelationshipQuery) *user
 			sqlgraph.Edge(sqlgraph.M2O, false, relationship.RelativeTable, relationship.RelativeColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -217,8 +223,10 @@ func WithRelationshipInfo(q *relationship.RelationshipQuery, opts ...func(*relat
 
 // QueryRelationshipInfo returns a relationshipinfo.RelationshipInfoQuery for the "info" edge of a given relationship.Relationship.
 func QueryRelationshipInfo(c *relationship.RelationshipClient, _m *relationship.Relationship) *relationshipinfo.RelationshipInfoQuery {
-	query := relationshipinfo.NewRelationshipInfoClient(c.Config).Query()
-	return query
+	return QueryRelationshipInfoFromQuery(c.Query().Where(
+		relationship.Field.UserID.EQ(_m.UserID),
+		relationship.Field.RelativeID.EQ(_m.RelativeID),
+	))
 }
 
 // QueryRelationshipInfoFromQuery returns a relationshipinfo.RelationshipInfoQuery that traverses the "info" edge
@@ -241,6 +249,7 @@ func QueryRelationshipInfoFromQuery(q *relationship.RelationshipQuery) *relation
 			sqlgraph.Edge(sqlgraph.M2O, false, relationship.InfoTable, relationship.InfoColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

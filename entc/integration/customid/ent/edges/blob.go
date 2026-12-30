@@ -78,7 +78,7 @@ func QueryBlobParent(c *blob.BlobClient, _m *blob.Blob) *blob.BlobQuery {
 			sqlgraph.To(blob.Table, blob.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, blob.ParentTable, blob.ParentColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -105,6 +105,7 @@ func QueryBlobParentFromQuery(q *blob.BlobQuery) *blob.BlobQuery {
 			sqlgraph.Edge(sqlgraph.O2O, false, blob.ParentTable, blob.ParentColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -124,10 +125,11 @@ func LoadBlobLinks(ctx context.Context, query *blob.BlobQuery, nodes []*blob.Blo
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(blob.LinksTable)
-		s.Join(joinT).On(s.C(blob.FieldID), joinT.C(blob.LinksPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(blob.LinksPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(blob.FieldID), joinV.C(blob.LinksPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(blob.LinksPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(blob.LinksPrimaryKey[0]))
+		s.Select(joinV.C(blob.LinksPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -200,7 +202,7 @@ func QueryBlobLinks(c *blob.BlobClient, _m *blob.Blob) *blob.BlobQuery {
 			sqlgraph.To(blob.Table, blob.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, blob.LinksTable, blob.LinksPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -227,6 +229,7 @@ func QueryBlobLinksFromQuery(q *blob.BlobQuery) *blob.BlobQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, blob.LinksTable, blob.LinksPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -287,7 +290,7 @@ func QueryBlobBlobLinks(c *blob.BlobClient, _m *blob.Blob) *bloblink.BlobLinkQue
 			sqlgraph.To(bloblink.Table, bloblink.BlobColumn),
 			sqlgraph.Edge(sqlgraph.O2M, true, blob.BlobLinksTable, blob.BlobLinksColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -314,6 +317,7 @@ func QueryBlobBlobLinksFromQuery(q *blob.BlobQuery) *bloblink.BlobLinkQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, blob.BlobLinksTable, blob.BlobLinksColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

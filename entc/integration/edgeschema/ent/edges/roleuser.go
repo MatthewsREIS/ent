@@ -65,8 +65,10 @@ func WithRoleUserRole(q *roleuser.RoleUserQuery, opts ...func(*role.RoleQuery)) 
 
 // QueryRoleUserRole returns a role.RoleQuery for the "role" edge of a given roleuser.RoleUser.
 func QueryRoleUserRole(c *roleuser.RoleUserClient, _m *roleuser.RoleUser) *role.RoleQuery {
-	query := role.NewRoleClient(c.Config).Query()
-	return query
+	return QueryRoleUserRoleFromQuery(c.Query().Where(
+		roleuser.Field.UserID.EQ(_m.UserID),
+		roleuser.Field.RoleID.EQ(_m.RoleID),
+	))
 }
 
 // QueryRoleUserRoleFromQuery returns a role.RoleQuery that traverses the "role" edge
@@ -89,6 +91,7 @@ func QueryRoleUserRoleFromQuery(q *roleuser.RoleUserQuery) *role.RoleQuery {
 			sqlgraph.Edge(sqlgraph.M2O, false, roleuser.RoleTable, roleuser.RoleColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -141,8 +144,10 @@ func WithRoleUserUser(q *roleuser.RoleUserQuery, opts ...func(*user.UserQuery)) 
 
 // QueryRoleUserUser returns a user.UserQuery for the "user" edge of a given roleuser.RoleUser.
 func QueryRoleUserUser(c *roleuser.RoleUserClient, _m *roleuser.RoleUser) *user.UserQuery {
-	query := user.NewUserClient(c.Config).Query()
-	return query
+	return QueryRoleUserUserFromQuery(c.Query().Where(
+		roleuser.Field.UserID.EQ(_m.UserID),
+		roleuser.Field.RoleID.EQ(_m.RoleID),
+	))
 }
 
 // QueryRoleUserUserFromQuery returns a user.UserQuery that traverses the "user" edge
@@ -165,6 +170,7 @@ func QueryRoleUserUserFromQuery(q *roleuser.RoleUserQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2O, false, roleuser.UserTable, roleuser.UserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

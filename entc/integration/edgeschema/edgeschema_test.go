@@ -44,8 +44,8 @@ func TestEdgeSchemaWithID(t *testing.T) {
 	// Create one.
 	hub, lab := client.Group.Create().With(group.Field.Name.Set("GitHub")).SaveX(ctx), client.Group.Create().With(group.Field.Name.Set("GitLab")).SaveX(ctx)
 	a8m, nat := client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.Groups.AddIDs(hub.ID, lab.ID, hub.ID)).SaveX(ctx), client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Groups.AddIDs(hub.ID, hub.ID)).SaveX(ctx)
-	require.Equal(t, 2, client.User.QueryGroups(a8m).CountX(ctx), "should not create duplicates")
-	require.Equal(t, 1, client.User.QueryGroups(nat).CountX(ctx))
+	require.Equal(t, 2, ent.QueryUserGroups(client.User, a8m).CountX(ctx), "should not create duplicates")
+	require.Equal(t, 1, ent.QueryUserGroups(client.User, nat).CountX(ctx))
 
 	// Create batch (ignore duplicate groups).
 	foobar := client.User.CreateBulk(
@@ -53,9 +53,9 @@ func TestEdgeSchemaWithID(t *testing.T) {
 		client.User.Create().With(user.Field.Name.Set("bar"), user.Edge.Groups.AddIDs(hub.ID, lab.ID, hub.ID, hub.ID)),
 	).SaveX(ctx)
 	for _, u := range foobar {
-		require.Equal(t, 2, client.User.QueryGroups(u).CountX(ctx))
-		require.Equal(t, 2, client.User.QueryJoinedGroups(u).CountX(ctx))
-		edges := client.User.QueryJoinedGroups(u).AllX(ctx)
+		require.Equal(t, 2, ent.QueryUserGroups(client.User, u).CountX(ctx))
+		require.Equal(t, 2, ent.QueryUserJoinedGroups(client.User, u).CountX(ctx))
+		edges := ent.QueryUserJoinedGroups(client.User, u).AllX(ctx)
 		require.False(t, edges[0].JoinedAt.IsZero())
 		require.False(t, edges[1].JoinedAt.IsZero())
 	}
@@ -64,17 +64,17 @@ func TestEdgeSchemaWithID(t *testing.T) {
 	require.True(t, ent.IsConstraintError(err), "duplicate edge error, because edge exists with a different 'joined_at' value")
 	require.EqualError(t, errors.Unwrap(err), "add m2m edge for table user_groups: UNIQUE constraint failed: user_groups.user_id, user_groups.group_id")
 
-	edges := client.User.QueryJoinedGroups(a8m).AllX(ctx)
+	edges := ent.QueryUserJoinedGroups(client.User, a8m).AllX(ctx)
 	require.Equal(t, a8m.ID, edges[0].UserID)
 	require.Equal(t, hub.ID, edges[0].GroupID)
 	require.False(t, edges[0].JoinedAt.IsZero())
 	require.Equal(t, a8m.ID, edges[1].UserID)
 	require.Equal(t, lab.ID, edges[1].GroupID)
 	require.False(t, edges[1].JoinedAt.IsZero())
-	require.Equal(t, hub.ID, client.User.QueryJoinedGroups(a8m).QueryGroup().FirstIDX(ctx))
-	require.Equal(t, lab.ID, client.User.QueryJoinedGroups(a8m).QueryGroup().Order(ent.Desc(group.FieldID)).FirstIDX(ctx))
+	require.Equal(t, hub.ID, ent.QueryUserGroupGroupFromQuery(ent.QueryUserJoinedGroups(client.User, a8m)).FirstIDX(ctx))
+	require.Equal(t, lab.ID, ent.QueryUserGroupGroupFromQuery(ent.QueryUserJoinedGroups(client.User, a8m)).Order(ent.Desc(group.FieldID)).FirstIDX(ctx))
 
-	edges = client.User.QueryJoinedGroups(nat).AllX(ctx)
+	edges = ent.QueryUserJoinedGroups(client.User, nat).AllX(ctx)
 	require.Equal(t, nat.ID, edges[0].UserID)
 	require.Equal(t, hub.ID, edges[0].GroupID)
 	require.False(t, edges[0].JoinedAt.IsZero())
@@ -82,7 +82,7 @@ func TestEdgeSchemaWithID(t *testing.T) {
 	err = client.User.UpdateOne(nat).With(user.Edge.Groups.AddIDs(hub.ID)).Exec(ctx)
 	require.True(t, ent.IsConstraintError(err), "unique constraint failed: user_groups.user_id, user_groups.group_id")
 
-	users := client.User.Query().WithJoinedGroups(func(q *ent.UserGroupQuery) { q.WithGroup() }).AllX(ctx)
+	users := ent.WithUserJoinedGroups(client.User.Query(), func(q *ent.UserGroupQuery) { ent.WithUserGroupGroup(q) }).AllX(ctx)
 	require.Equal(t, []int{a8m.ID, nat.ID}, []int{users[0].ID, users[1].ID})
 	require.Equal(t, []int{hub.ID, lab.ID}, []int{users[0].Edges.JoinedGroups[0].GroupID, users[0].Edges.JoinedGroups[1].GroupID})
 	require.Equal(t, []int{hub.ID, lab.ID}, []int{users[0].Edges.JoinedGroups[0].Edges.Group.ID, users[0].Edges.JoinedGroups[1].Edges.Group.ID})
@@ -114,7 +114,7 @@ func TestEdgeSchemaCompositeID(t *testing.T) {
 	).SaveX(ctx)
 	a8m := client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.LikedTweets.AddIDs(tweets[0].ID, tweets[1].ID)).SaveX(ctx)
 	nat := client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.LikedTweets.AddIDs(tweets[0].ID)).SaveX(ctx)
-	likes := client.User.QueryLikes(a8m).AllX(ctx)
+	likes := ent.QueryUserLikes(client.User, a8m).AllX(ctx)
 	require.Len(t, likes, 2)
 	require.Equal(t, a8m.ID, likes[0].UserID)
 	require.Equal(t, tweets[0].ID, likes[0].TweetID)
@@ -124,23 +124,23 @@ func TestEdgeSchemaCompositeID(t *testing.T) {
 	like := client.TweetLike.Create().With(tweetlike.Field.UserID.Set(a8m.ID), tweetlike.Field.LikedAt.Set(ts), tweetlike.Field.TweetID.Set(tweets[2].ID)).SaveX(ctx)
 	require.Equal(t, a8m.ID, like.UserID)
 	require.Equal(t, tweets[2].ID, like.TweetID)
-	require.Equal(t, a8m.ID, client.TweetLike.QueryUser(like).OnlyIDX(ctx))
-	require.Equal(t, tweets[2].ID, client.TweetLike.QueryTweet(like).OnlyIDX(ctx))
-	require.Equal(t, 3, client.User.QueryLikes(a8m).CountX(ctx))
-	require.Equal(t, []int{tweets[0].ID, tweets[1].ID, tweets[2].ID}, client.User.QueryLikes(a8m).QueryTweet().IDsX(ctx))
+	require.Equal(t, a8m.ID, ent.QueryTweetLikeUser(client.TweetLike, like).OnlyIDX(ctx))
+	require.Equal(t, tweets[2].ID, ent.QueryTweetLikeTweet(client.TweetLike, like).OnlyIDX(ctx))
+	require.Equal(t, 3, ent.QueryUserLikes(client.User, a8m).CountX(ctx))
+	require.Equal(t, []int{tweets[0].ID, tweets[1].ID, tweets[2].ID}, ent.QueryTweetLikeTweetFromQuery(ent.QueryUserLikes(client.User, a8m)).IDsX(ctx))
 	for _, k := range []*ent.TweetLike{
-		client.User.QueryLikes(a8m).Where(tweetlike.Field.LikedAt.EQ(ts)).OnlyX(ctx),
+		ent.QueryUserLikes(client.User, a8m).Where(tweetlike.Field.LikedAt.EQ(ts)).OnlyX(ctx),
 		client.TweetLike.Query().Where(tweetlike.Field.LikedAt.EQ(ts)).OnlyX(ctx),
-		client.Tweet.Query().QueryLikes().Where(tweetlike.Field.LikedAt.EQ(ts)).OnlyX(ctx),
-		client.Tweet.Query().QueryLikes().Where(tweetlike.Field.LikedAt.EQ(ts), tweetlike.Edge.User.HasWith(user.Field.Name.EQ(a8m.Name))).OnlyX(ctx),
-		client.User.Query().QueryLikedTweets().QueryLikes().Where(tweetlike.Field.LikedAt.EQ(ts), tweetlike.Edge.User.HasWith(user.Field.Name.EQ(a8m.Name))).OnlyX(ctx),
+		ent.QueryTweetLikesFromQuery(client.Tweet.Query()).Where(tweetlike.Field.LikedAt.EQ(ts)).OnlyX(ctx),
+		ent.QueryTweetLikesFromQuery(client.Tweet.Query()).Where(tweetlike.Field.LikedAt.EQ(ts), tweetlike.Edge.User.HasWith(user.Field.Name.EQ(a8m.Name))).OnlyX(ctx),
+		ent.QueryTweetLikesFromQuery(ent.QueryUserLikedTweetsFromQuery(client.User.Query())).Where(tweetlike.Field.LikedAt.EQ(ts), tweetlike.Edge.User.HasWith(user.Field.Name.EQ(a8m.Name))).OnlyX(ctx),
 	} {
 		require.Equal(t, like.UserID, k.UserID)
 		require.Equal(t, like.TweetID, k.TweetID)
 		require.Equal(t, like.LikedAt.Unix(), k.LikedAt.Unix())
 	}
 	nat = client.User.UpdateOne(nat).With(user.Edge.LikedTweets.AddIDs(like.TweetID)).SaveX(ctx)
-	require.Equal(t, 2, client.User.QueryLikes(nat).CountX(ctx))
+	require.Equal(t, 2, ent.QueryUserLikes(client.User, nat).CountX(ctx))
 	require.Equal(t, 5, client.TweetLike.Query().CountX(ctx))
 	require.Equal(t, 3, client.TweetLike.Query().Where(tweetlike.Edge.User.HasWith(user.Field.Name.EQ(a8m.Name))).CountX(ctx))
 	require.Equal(t, 2, client.TweetLike.Query().Where(tweetlike.Edge.User.HasWith(user.Field.Name.EQ(nat.Name))).CountX(ctx))
@@ -196,12 +196,12 @@ func TestEdgeSchemaDefaultID(t *testing.T) {
 	tweet1 := client.Tweet.Create().With(tweet.Field.Text.Set("foo")).SaveX(ctx)
 	tag1 := client.Tag.Create().With(tag.Field.Value.Set("1")).SaveX(ctx)
 	client.Tweet.UpdateOne(tweet1).With(tweet.Edge.Tags.AddIDs(tag1.ID)).SaveX(ctx)
-	require.Equal(t, tag1.ID, client.Tweet.QueryTags(tweet1).OnlyIDX(ctx))
-	require.NotEqual(t, uuid.Nil, client.Tweet.QueryTweetTags(tweet1).OnlyIDX(ctx))
+	require.Equal(t, tag1.ID, ent.QueryTweetTags(client.Tweet, tweet1).OnlyIDX(ctx))
+	require.NotEqual(t, uuid.Nil, ent.QueryTweetTweetTags(client.Tweet, tweet1).OnlyIDX(ctx))
 
 	tweet2 := client.Tweet.Create().With(tweet.Field.Text.Set("bar"), tweet.Edge.Tags.AddIDs(tag1.ID)).SaveX(ctx)
-	require.Equal(t, tag1.ID, client.Tweet.QueryTags(tweet2).OnlyIDX(ctx))
-	require.NotEqual(t, uuid.Nil, client.Tweet.QueryTweetTags(tweet2).OnlyIDX(ctx))
+	require.Equal(t, tag1.ID, ent.QueryTweetTags(client.Tweet, tweet2).OnlyIDX(ctx))
+	require.NotEqual(t, uuid.Nil, ent.QueryTweetTweetTags(client.Tweet, tweet2).OnlyIDX(ctx))
 }
 
 func TestEdgeSchemaBidiWithID(t *testing.T) {
@@ -214,8 +214,8 @@ func TestEdgeSchemaBidiWithID(t *testing.T) {
 	nat := client.User.Create().With(user.Field.Name.Set("nati")).SaveX(ctx)
 	a8m := client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.Friends.AddIDs(nat.ID)).SaveX(ctx)
 	for _, f1 := range []*ent.Friendship{
-		client.User.QueryFriendships(a8m).OnlyX(ctx),
-		client.User.QueryFriendships(nat).QueryFriend().QueryFriendships().OnlyX(ctx),
+		ent.QueryUserFriendships(client.User, a8m).OnlyX(ctx),
+		ent.QueryUserFriendshipsFromQuery(ent.QueryFriendshipFriendFromQuery(ent.QueryUserFriendships(client.User, nat))).OnlyX(ctx),
 		client.Friendship.Query().Where(friendship.Edge.Friend.HasWith(user.Field.Name.EQ(nat.Name))).OnlyX(ctx),
 	} {
 		require.Equal(t, friendship.DefaultWeight, f1.Weight)
@@ -246,8 +246,8 @@ func TestEdgeSchemaBidiCompositeID(t *testing.T) {
 		client.User.Create().With(user.Field.Name.Set("u5"), user.Edge.Relatives.AddIDs(u1.ID, u2.ID, u3.ID)),
 	).SaveX(ctx)
 	for _, u := range u4u5 {
-		require.Equal(t, 3, client.User.QueryRelatives(u).CountX(ctx))
-		edges := client.User.QueryRelationship(u).AllX(ctx)
+		require.Equal(t, 3, ent.QueryUserRelatives(client.User, u).CountX(ctx))
+		edges := ent.QueryUserRelationship(client.User, u).AllX(ctx)
 		require.Len(t, edges, 3)
 		require.NotZero(t, edges[0].Weight)
 		require.NotZero(t, edges[1].Weight)
@@ -276,17 +276,23 @@ func TestEdgeSchemaBidiCompositeID(t *testing.T) {
 		v,
 	)
 	for _, r := range []int{
-		client.User.QueryRelationship(u2).Where(relationship.Field.RelativeID.EQ(u3.ID)).QueryRelative().OnlyIDX(ctx),
-		client.User.QueryRelatives(u1).QueryRelationship().Where(relationship.Field.RelativeID.NEQ(u1.ID)).QueryRelative().OnlyIDX(ctx),
-		client.User.Query().Where(user.Field.ID.EQ(u1.ID)).QueryRelatives().QueryRelationship().Where(relationship.Field.RelativeID.NEQ(u1.ID)).QueryRelative().OnlyIDX(ctx),
+		ent.QueryRelationshipRelativeFromQuery(
+			ent.QueryUserRelationship(client.User, u2).Where(relationship.Field.RelativeID.EQ(u3.ID)),
+		).OnlyIDX(ctx),
+		ent.QueryRelationshipRelativeFromQuery(
+			ent.QueryUserRelationshipFromQuery(ent.QueryUserRelatives(client.User, u1)).Where(relationship.Field.RelativeID.NEQ(u1.ID)),
+		).OnlyIDX(ctx),
+		ent.QueryRelationshipRelativeFromQuery(
+			ent.QueryUserRelationshipFromQuery(ent.QueryUserRelativesFromQuery(client.User.Query().Where(user.Field.ID.EQ(u1.ID)))).Where(relationship.Field.RelativeID.NEQ(u1.ID)),
+		).OnlyIDX(ctx),
 	} {
 		require.Equal(t, u3.ID, r)
 	}
 
 	info := client.RelationshipInfo.Create().With(relationshipinfo.Field.Text.Set("u1->u2")).SaveX(ctx)
-	r1 := client.User.QueryRelationship(u1).OnlyX(ctx)
+	r1 := ent.QueryUserRelationship(client.User, u1).OnlyX(ctx)
 	client.Relationship.UpdateOne(r1).With(relationship.Field.InfoID.Set(info.ID)).ExecX(ctx)
-	r2 := client.User.Query().QueryRelationship().Where(relationship.Edge.Info.Has()).WithInfo().OnlyX(ctx)
+	r2 := ent.WithRelationshipInfo(ent.QueryUserRelationshipFromQuery(client.User.Query()).Where(relationship.Edge.Info.Has())).OnlyX(ctx)
 	require.Equal(t, r1.UserID, r2.UserID)
 	require.Equal(t, r1.RelativeID, r2.RelativeID)
 	require.Equal(t, info.ID, r2.Edges.Info.ID)
@@ -301,7 +307,7 @@ func TestEdgeSchemaForO2M(t *testing.T) {
 
 	t1 := client.Tweet.Create().With(tweet.Field.Text.Set("Hello Edge Schema")).SaveX(ctx)
 	a8m := client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.Tweets.AddIDs(t1.ID)).SaveX(ctx)
-	require.Equal(t, t1.ID, client.User.QueryTweets(a8m).OnlyIDX(ctx))
+	require.Equal(t, t1.ID, ent.QueryUserTweets(client.User, a8m).OnlyIDX(ctx))
 	_, err = client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Tweets.AddIDs(t1.ID)).Save(ctx)
 	require.True(t, ent.IsConstraintError(err), "Tweet can have only one author")
 
@@ -392,25 +398,25 @@ func TestEdgeSchemaTypeMatching(t *testing.T) {
 	proc := client.Process.Create().With(process.Edge.Files.AddIDs(files[0].ID, files[1].ID)).SaveX(ctx)
 
 	// Assoc query.
-	require.Equal(t, []string{"a", "b"}, client.Process.QueryFiles(proc).Order(ent.Asc(file.FieldName)).Select(file.FieldName).StringsX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.Process.QueryAttachedFiles(proc).Order(ent.Asc(attachedfile.FieldFID)).Select(attachedfile.FieldFID).IntsX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.Process.QueryAttachedFiles(proc).QueryFi().IDsX(ctx))
-	require.Equal(t, proc.ID, client.Process.Query().QueryAttachedFiles().QueryProc().OnlyIDX(ctx))
+	require.Equal(t, []string{"a", "b"}, ent.QueryProcessFiles(client.Process, proc).Order(ent.Asc(file.FieldName)).Select(file.FieldName).StringsX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryProcessAttachedFiles(client.Process, proc).Order(ent.Asc(attachedfile.FieldFID)).Select(attachedfile.FieldFID).IntsX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryAttachedFileFiFromQuery(ent.QueryProcessAttachedFiles(client.Process, proc)).IDsX(ctx))
+	require.Equal(t, proc.ID, ent.QueryAttachedFileProcFromQuery(ent.QueryProcessAttachedFilesFromQuery(client.Process.Query())).OnlyIDX(ctx))
 
 	// Inverse query.
-	require.Equal(t, proc.ID, client.File.QueryProcesses(files[0]).OnlyIDX(ctx))
-	require.Equal(t, proc.ID, client.File.QueryProcesses(files[1]).OnlyIDX(ctx))
-	require.False(t, client.File.QueryProcesses(files[2]).ExistX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.File.Query().QueryProcesses().QueryFiles().IDsX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.File.Query().QueryProcesses().QueryAttachedFiles().QueryFi().IDsX(ctx))
+	require.Equal(t, proc.ID, ent.QueryFileProcesses(client.File, files[0]).OnlyIDX(ctx))
+	require.Equal(t, proc.ID, ent.QueryFileProcesses(client.File, files[1]).OnlyIDX(ctx))
+	require.False(t, ent.QueryFileProcesses(client.File, files[2]).ExistX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryProcessFilesFromQuery(ent.QueryFileProcessesFromQuery(client.File.Query())).IDsX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryAttachedFileFiFromQuery(ent.QueryProcessAttachedFilesFromQuery(ent.QueryFileProcessesFromQuery(client.File.Query()))).IDsX(ctx))
 
 	// Edge schema query and mutation.
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.AttachedFile.Query().QueryFi().IDsX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID}, client.AttachedFile.Query().QueryProc().QueryFiles().IDsX(ctx))
-	require.Equal(t, proc.ID, client.AttachedFile.Query().QueryProc().OnlyIDX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryAttachedFileFiFromQuery(client.AttachedFile.Query()).IDsX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID}, ent.QueryProcessFilesFromQuery(ent.QueryAttachedFileProcFromQuery(client.AttachedFile.Query())).IDsX(ctx))
+	require.Equal(t, proc.ID, ent.QueryAttachedFileProcFromQuery(client.AttachedFile.Query()).OnlyIDX(ctx))
 	af := client.AttachedFile.Create().With(attachedfile.Edge.Fi.SetID(files[2].ID), attachedfile.Field.ProcID.Set(proc.ID)).SaveX(ctx)
-	require.Equal(t, proc.ID, client.AttachedFile.QueryProc(af).OnlyIDX(ctx))
-	require.Equal(t, files[2].ID, client.AttachedFile.QueryFi(af).OnlyIDX(ctx))
-	require.Equal(t, []int{files[0].ID, files[1].ID, files[2].ID}, client.AttachedFile.Query().QueryFi().IDsX(ctx))
-	require.Equal(t, files[2].ID, client.AttachedFile.Query().QueryProc().QueryFiles().Where(file.Field.Name.EQ(files[2].Name)).OnlyIDX(ctx))
+	require.Equal(t, proc.ID, ent.QueryAttachedFileProc(client.AttachedFile, af).OnlyIDX(ctx))
+	require.Equal(t, files[2].ID, ent.QueryAttachedFileFi(client.AttachedFile, af).OnlyIDX(ctx))
+	require.Equal(t, []int{files[0].ID, files[1].ID, files[2].ID}, ent.QueryAttachedFileFiFromQuery(client.AttachedFile.Query()).IDsX(ctx))
+	require.Equal(t, files[2].ID, ent.QueryProcessFilesFromQuery(ent.QueryAttachedFileProcFromQuery(client.AttachedFile.Query())).Where(file.Field.Name.EQ(files[2].Name)).OnlyIDX(ctx))
 }
