@@ -332,6 +332,71 @@ func TestGeneratedSchemaConfigDescriptorPathsCompile(t *testing.T) {
 	require.NoErrorf(t, err, "go test output:\n%s", out)
 }
 
+// TestGraph_Gen_ViewQueryScansRows covers views (ent.View): a view has no
+// mutation, but its queries still need the entity model and the descriptor
+// that row scanning reads. Views once generated neither, so any schema with a
+// view failed to compile.
+func TestGraph_Gen_ViewQueryScansRows(t *testing.T) {
+	mod := writeTempModule(t, "viewregen")
+	target := filepath.Join(mod, "ent")
+
+	graph, err := NewGraph(&Config{
+		Package: "viewregen/ent",
+		Target:  target,
+		Storage: drivers[0],
+	}, &load.Schema{
+		Name: "User",
+		Fields: []*load.Field{
+			{Name: "name", Info: &field.TypeInfo{Type: field.TypeString}},
+			{Name: "ssn", Info: &field.TypeInfo{Type: field.TypeString}},
+		},
+	}, &load.Schema{
+		Name: "CleanUser",
+		View: true,
+		Fields: []*load.Field{
+			{Name: "name", Info: &field.TypeInfo{Type: field.TypeString}},
+		},
+	})
+	require.NoError(t, err)
+	require.NoError(t, graph.Gen())
+
+	require.NoError(t, os.WriteFile(filepath.Join(target, "view_query_test.go"), []byte(`package ent
+
+import (
+	"context"
+	"testing"
+
+	"entgo.io/ent/dialect"
+	"entgo.io/ent/dialect/sql"
+
+	"github.com/DATA-DOG/go-sqlmock"
+)
+
+func TestViewQueryScansRows(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mock.ExpectQuery("SELECT .+ FROM .clean_users.").
+		WillReturnRows(sqlmock.NewRows([]string{"name"}).AddRow("a8m").AddRow("nati"))
+	client := NewClient(Driver(sql.OpenDB(dialect.MySQL, db)))
+	users, err := client.CleanUser.Query().All(context.Background())
+	if err != nil {
+		t.Fatalf("query view: %v", err)
+	}
+	if len(users) != 2 || users[0].Name != "a8m" || users[1].Name != "nati" {
+		t.Fatalf("unexpected view rows: %v", users)
+	}
+}
+`), 0644))
+
+	cmd := exec.Command("go", "test", "-mod=mod", "./ent", "-run", "TestViewQueryScansRows", "-count=1")
+	cmd.Dir = mod
+	cmd.Env = append(os.Environ(), "GOWORK=off")
+	out, err := cmd.CombinedOutput()
+	require.NoErrorf(t, err, "go test output:\n%s", out)
+}
+
 func writeTempModule(t *testing.T, module string) string {
 	t.Helper()
 	mod := t.TempDir()
@@ -344,7 +409,7 @@ go 1.23
 
 require entgo.io/ent v0.0.0
 
-replace entgo.io/ent => %s
+replace entgo.io/ent => %q
 `, module, repoRoot)
 	require.NoError(t, os.WriteFile(filepath.Join(mod, "go.mod"), []byte(goMod), 0644))
 	return mod

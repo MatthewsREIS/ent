@@ -504,16 +504,23 @@ func {{ $nfunc }}(q *{{ $n.Package }}.{{ $n.QueryName }}, name string, opts ...f
 
 // {{ $qfunc }} returns a {{ $e.Type.Package }}.{{ $edgeQuery }} for the "{{ $e.Name }}" edge of a given {{ $n.Package }}.{{ $n.Name }}.
 func {{ $qfunc }}(c *{{ $n.Package }}.{{ $client }}, {{ $arg }} *{{ $n.Package }}.{{ $n.Name }}) *{{ $e.Type.Package }}.{{ $edgeQuery }} {
-	query := {{ $e.Type.Package }}.New{{ $edgeClient }}(c.Config).Query()
 	{{- if $n.HasOneFieldID }}
+	query := {{ $e.Type.Package }}.New{{ $edgeClient }}(c.Config).Query()
 	query.Path = func(ctx context.Context) (fromV *sql.Selector, _ error) {
 		{{- with extend $n "Receiver" $arg "Edge" $e "Ident" "fromV" }}
 			{{- xtemplate "dialect/sql/query/from" . -}}
 		{{- end }}
 		return fromV, nil
 	}
-	{{- end }}
 	return query
+	{{- else }}
+	{{- /* A composite ID has no single column to start the path step from, so match the entity by all its ID fields. */}}
+	return {{ $qfunc }}FromQuery(c.Query().Where(
+		{{- range $id := $n.EdgeSchema.ID }}
+		{{ $n.Package }}.Field.{{ $id.StructField }}.EQ({{ $arg }}.{{ $id.StructField }}),
+		{{- end }}
+	))
+	{{- end }}
 }
 
 {{ $qqfunc := print "Query" $n.Name $e.StructField "FromQuery" }}
@@ -528,22 +535,9 @@ func {{ $qqfunc }}(q *{{ $n.Package }}.{{ $n.QueryName }}) *{{ $e.Type.Package }
 		if err := q.PrepareQuery(ctx); err != nil {
 			return nil, err
 		}
-		selector := q.SQLQuery(ctx)
-		if err := selector.Err(); err != nil {
-			return nil, err
-		}
-		step := sqlgraph.NewStep(
-			sqlgraph.From({{ $n.Package }}.Table, {{ $n.Package }}.{{ if $n.HasCompositeID }}{{ $e.ColumnConstant }}{{ else }}{{ $n.ID.Constant }}{{ end }}, selector),
-			sqlgraph.To({{ $e.Type.Package }}.Table, {{ $e.Type.Package }}.{{ if $e.Type.HasCompositeID }}{{ $e.Ref.ColumnConstant }}{{ else }}{{ $e.Type.ID.Constant }}{{ end }}),
-			sqlgraph.Edge(sqlgraph.{{ $e.Rel.Type }}, {{ $e.IsInverse }}, {{ $n.Package }}.{{ $e.TableConstant }},
-				{{- if $e.M2M -}}
-					{{ $n.Package }}.{{ $e.PKConstant }}...
-				{{- else -}}
-					{{ $n.Package }}.{{ $e.ColumnConstant }}
-				{{- end -}}
-			),
-		)
-		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+		{{- with extend $n "Receiver" "q" "Edge" $e "Ident" "fromV" }}
+			{{- xtemplate "dialect/sql/query/path" . -}}
+		{{- end }}
 		return fromV, nil
 	}
 	return query
