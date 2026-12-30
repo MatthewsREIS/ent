@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/examples/compositetypes/ent"
 	"entgo.io/ent/examples/compositetypes/ent/schema"
+	"entgo.io/ent/examples/compositetypes/ent/user"
 
 	"ariga.io/atlas-go-sdk/atlasexec"
 	_ "github.com/lib/pq"
@@ -43,7 +44,7 @@ func TestCompositeTypes(t *testing.T) {
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { client.User.Delete().ExecX(ctx) })
-	client.User.Create().SetAddress(&schema.Address{Street: "Beit Hillel", City: "Tel Aviv"}).SaveX(ctx)
+	client.User.Create().With(user.Field.Address.Set(&schema.Address{Street: "Beit Hillel", City: "Tel Aviv"})).SaveX(ctx)
 	u := client.User.Query().OnlyX(ctx)
 	require.Equal(t, u.Address.Street, "Beit Hillel")
 	require.Equal(t, u.Address.City, "Tel Aviv")

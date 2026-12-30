@@ -1,0 +1,101 @@
+{
+	"group": {
+		"fields": {
+			"Name": true,
+			"TenantID": true
+		},
+		"edges": {
+			"Tenant": true,
+			"Users": true
+		},
+		"importPath": "entgo.io/ent/examples/privacytenant/ent/group",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"TenantID": {
+				"kind": "edgefield",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Users": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "User"
+			}
+		}
+	},
+	"tenant": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/privacytenant/ent/tenant",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	},
+	"user": {
+		"fields": {
+			"Name": true,
+			"TenantID": true
+		},
+		"edges": {
+			"Groups": true,
+			"Tenant": true
+		},
+		"importPath": "entgo.io/ent/examples/privacytenant/ent/user",
+		"setters": {
+			"Foods": {
+				"kind": "field",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": true,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Groups": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Group"
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"TenantID": {
+				"kind": "edgefield",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

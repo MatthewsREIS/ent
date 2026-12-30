@@ -8,18 +8,21 @@ package ent
 
 import "entgo.io/ent/dialect"
 
-func (c *UserClient) Debug() *UserClient {
-	if c.debug {
-		return c
-	}
-	cfg := config{driver: dialect.Debug(c.driver, c.log), log: c.log, debug: true, hooks: c.hooks}
-	return &UserClient{config: cfg}
+// DebugUser returns a UserClient that logs its operations.
+func DebugUser(c *UserClient) *UserClient {
+	return debugUser(c, c.LogFn)
 }
 
-func (c *UserClient) DebugLog(fn func(...any)) *UserClient {
-	if c.debug {
+func debugUser(c *UserClient, fn func(...any)) *UserClient {
+	if c.Dbg {
 		return c
 	}
-	cfg := config{driver: dialect.Debug(c.driver, c.log), log: fn, debug: true, hooks: c.hooks}
-	return &UserClient{config: cfg}
+	cfg := c.Config
+	cfg.Drv, cfg.LogFn, cfg.Dbg = dialect.Debug(c.Drv, fn), fn, true
+	return NewUserClient(cfg)
+}
+
+// DebugLogUser is like DebugUser, but logs with the given function.
+func DebugLogUser(c *UserClient, fn func(...any)) *UserClient {
+	return debugUser(c, fn)
 }

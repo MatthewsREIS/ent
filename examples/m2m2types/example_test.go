@@ -41,28 +41,27 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	hub := client.Group.
 		Create().
-		SetName("GitHub").
+		With(group.Field.Name.Set("GitHub")).
 		SaveX(ctx)
 	lab := client.Group.
 		Create().
-		SetName("GitLab").
+		With(group.Field.Name.Set("GitLab")).
 		SaveX(ctx)
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
-		AddGroups(hub, lab).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("a8m"),
+			user.Edge.Groups.AddIDs(hub.ID, lab.ID),
+		).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddGroups(hub).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Groups.AddIDs(hub.ID)).
 		SaveX(ctx)
 
 	// Query the edges.
-	groups, err := a8m.
-		QueryGroups().
+	groups, err := ent.QueryUserGroups(client.User, a8m).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("querying a8m groups: %w", err)
@@ -73,8 +72,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	fmt.Println(groups)
 	// Output: [Group(id=1, name=GitHub) Group(id=2, name=GitLab)]
 
-	groups, err = nati.
-		QueryGroups().
+	groups, err = ent.QueryUserGroups(client.User, nati).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("querying nati groups: %w", err)
@@ -83,12 +81,15 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Output: [Group(id=1, name=GitHub)]
 
 	// Traverse the graph.
-	users, err := a8m.
-		QueryGroups().                                           // [hub, lab]
-		Where(group.Not(group.HasUsersWith(user.Name("nati")))). // [lab]
-		QueryUsers().                                            // [a8m]
-		QueryGroups().                                           // [hub, lab]
-		QueryUsers().                                            // [a8m, nati]
+	// [hub, lab] => [lab]
+	labs := ent.QueryUserGroups(client.User, a8m).
+		Where(group.Not(group.Edge.Users.HasWith(user.Field.Name.EQ("nati"))))
+	// [a8m]
+	members := ent.QueryGroupUsersFromQuery(labs)
+	// [hub, lab]
+	joined := ent.QueryUserGroupsFromQuery(members)
+	// [a8m, nati]
+	users, err := ent.QueryGroupUsersFromQuery(joined).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("traversing the graph: %w", err)

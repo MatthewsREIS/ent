@@ -13,6 +13,7 @@ import (
 	"ariga.io/atlas-go-sdk/atlasexec"
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/examples/domaintypes/ent"
+	"entgo.io/ent/examples/domaintypes/ent/user"
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/require"
 )
@@ -41,8 +42,8 @@ func TestDomainTypes(t *testing.T) {
 	})
 	require.NoError(t, err)
 	t.Cleanup(func() { client.User.Delete().ExecX(ctx) })
-	err = client.User.Create().SetPostalCode("foo").Exec(ctx)
+	err = client.User.Create().With(user.Field.PostalCode.Set("foo")).Exec(ctx)
 	require.EqualError(t, err, `pq: value for domain us_postal_code violates check constraint "us_postal_code_check"`)
-	err = client.User.Create().SetPostalCode("12345").Exec(ctx)
+	err = client.User.Create().With(user.Field.PostalCode.Set("12345")).Exec(ctx)
 	require.NoError(t, err)
 }

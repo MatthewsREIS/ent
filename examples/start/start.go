@@ -39,10 +39,10 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := QueryCars(ctx, a8m); err != nil {
+	if err := QueryCars(ctx, client, a8m); err != nil {
 		log.Fatal(err)
 	}
-	if err := QueryCarUsers(ctx, a8m); err != nil {
+	if err := QueryCarUsers(ctx, client, a8m); err != nil {
 		log.Fatal(err)
 	}
 	if err := CreateGraph(ctx, client); err != nil {
@@ -62,8 +62,7 @@ func main() {
 func CreateUser(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	u, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed creating user: %w", err)
@@ -75,7 +74,7 @@ func CreateUser(ctx context.Context, client *ent.Client) (*ent.User, error) {
 func QueryUser(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	u, err := client.User.
 		Query().
-		Where(user.NameEQ("a8m")).
+		Where(user.Field.Name.EQ("a8m")).
 		// `Only` fails if no user found,
 		// or more than 1 user returned.
 		Only(ctx)
@@ -90,8 +89,7 @@ func CreateCars(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	// Create a new car with model "Tesla".
 	tesla, err := client.Car.
 		Create().
-		SetModel("Tesla").
-		SetRegisteredAt(time.Now()).
+		With(car.Field.Model.Set("Tesla"), car.Field.RegisteredAt.Set(time.Now())).
 		Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed creating car: %w", err)
@@ -100,8 +98,7 @@ func CreateCars(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	// Create a new car with model "Ford".
 	ford, err := client.Car.
 		Create().
-		SetModel("Ford").
-		SetRegisteredAt(time.Now()).
+		With(car.Field.Model.Set("Ford"), car.Field.RegisteredAt.Set(time.Now())).
 		Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed creating car: %w", err)
@@ -111,9 +108,11 @@ func CreateCars(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	// Create a new user, and add it the 2 cars.
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
-		AddCars(tesla, ford).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("a8m"),
+			user.Edge.Cars.AddIDs(tesla.ID, ford.ID),
+		).
 		Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed creating user: %w", err)
@@ -122,16 +121,16 @@ func CreateCars(ctx context.Context, client *ent.Client) (*ent.User, error) {
 	return a8m, nil
 }
 
-func QueryCars(ctx context.Context, a8m *ent.User) error {
-	cars, err := a8m.QueryCars().All(ctx)
+func QueryCars(ctx context.Context, client *ent.Client, a8m *ent.User) error {
+	cars, err := ent.QueryUserCars(client.User, a8m).All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed querying user cars: %w", err)
 	}
 	log.Println("returned cars:", cars)
 
 	// What about filtering specific cars.
-	ford, err := a8m.QueryCars().
-		Where(car.ModelEQ("Ford")).
+	ford, err := ent.QueryUserCars(client.User, a8m).
+		Where(car.Field.Model.EQ("Ford")).
 		Only(ctx)
 	if err != nil {
 		return fmt.Errorf("failed querying user cars: %w", err)
@@ -140,15 +139,15 @@ func QueryCars(ctx context.Context, a8m *ent.User) error {
 	return nil
 }
 
-func QueryCarUsers(ctx context.Context, a8m *ent.User) error {
-	cars, err := a8m.QueryCars().All(ctx)
+func QueryCarUsers(ctx context.Context, client *ent.Client, a8m *ent.User) error {
+	cars, err := ent.QueryUserCars(client.User, a8m).All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed querying user cars: %w", err)
 	}
 
 	// Query the inverse edge.
 	for _, c := range cars {
-		owner, err := c.QueryOwner().Only(ctx)
+		owner, err := ent.QueryCarOwner(client.Car, c).Only(ctx)
 		if err != nil {
 			return fmt.Errorf("failed querying car %q owner: %w", c.Model, err)
 		}
@@ -161,16 +160,14 @@ func CreateGraph(ctx context.Context, client *ent.Client) error {
 	// First, create the users.
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("Ariel").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("Ariel")).
 		Save(ctx)
 	if err != nil {
 		return err
 	}
 	neta, err := client.User.
 		Create().
-		SetAge(28).
-		SetName("Neta").
+		With(user.Field.Age.Set(28), user.Field.Name.Set("Neta")).
 		Save(ctx)
 	if err != nil {
 		return err
@@ -178,30 +175,36 @@ func CreateGraph(ctx context.Context, client *ent.Client) error {
 	// Then, create the cars, and attach them to the users created above.
 	err = client.Car.
 		Create().
-		SetModel("Tesla").
-		SetRegisteredAt(time.Now()).
-		// Attach this car to Ariel.
-		SetOwner(a8m).
+		With(
+			car.Field.Model.Set("Tesla"),
+			car.Field.RegisteredAt.Set(time.Now()),
+			// Attach this car to Ariel.
+			car.Edge.Owner.SetID(a8m.ID),
+		).
 		Exec(ctx)
 	if err != nil {
 		return err
 	}
 	err = client.Car.
 		Create().
-		SetModel("Mazda").
-		SetRegisteredAt(time.Now()).
-		// Attach this car to Ariel.
-		SetOwner(a8m).
+		With(
+			car.Field.Model.Set("Mazda"),
+			car.Field.RegisteredAt.Set(time.Now()),
+			// Attach this car to Ariel.
+			car.Edge.Owner.SetID(a8m.ID),
+		).
 		Exec(ctx)
 	if err != nil {
 		return err
 	}
 	err = client.Car.
 		Create().
-		SetModel("Ford").
-		SetRegisteredAt(time.Now()).
-		// Attach this car to Neta.
-		SetOwner(neta).
+		With(
+			car.Field.Model.Set("Ford"),
+			car.Field.RegisteredAt.Set(time.Now()),
+			// Attach this car to Neta.
+			car.Edge.Owner.SetID(neta.ID),
+		).
 		Exec(ctx)
 	if err != nil {
 		return err
@@ -209,16 +212,14 @@ func CreateGraph(ctx context.Context, client *ent.Client) error {
 	// Create the groups, and add their users in the creation.
 	err = client.Group.
 		Create().
-		SetName("GitLab").
-		AddUsers(neta, a8m).
+		With(group.Field.Name.Set("GitLab"), group.Edge.Users.AddIDs(neta.ID, a8m.ID)).
 		Exec(ctx)
 	if err != nil {
 		return err
 	}
 	err = client.Group.
 		Create().
-		SetName("GitHub").
-		AddUsers(a8m).
+		With(group.Field.Name.Set("GitHub"), group.Edge.Users.AddIDs(a8m.ID)).
 		Exec(ctx)
 	if err != nil {
 		return err
@@ -228,11 +229,14 @@ func CreateGraph(ctx context.Context, client *ent.Client) error {
 }
 
 func QueryGithub(ctx context.Context, client *ent.Client) error {
-	cars, err := client.Group.
+	// (Group(Name=GitHub),)
+	groups := client.Group.
 		Query().
-		Where(group.Name("GitHub")). // (Group(Name=GitHub),)
-		QueryUsers().                // (User(Name=Ariel, Age=30),)
-		QueryCars().                 // (Car(Model=Tesla, RegisteredAt=<Time>), Car(Model=Mazda, RegisteredAt=<Time>),)
+		Where(group.Field.Name.EQ("GitHub"))
+	// (User(Name=Ariel, Age=30),)
+	users := ent.QueryGroupUsersFromQuery(groups)
+	// (Car(Model=Tesla, RegisteredAt=<Time>), Car(Model=Mazda, RegisteredAt=<Time>),)
+	cars, err := ent.QueryUserCarsFromQuery(users).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed getting cars: %w", err)
@@ -246,20 +250,16 @@ func QueryArielCars(ctx context.Context, client *ent.Client) error {
 	// Get "Ariel" from previous steps.
 	a8m := client.User.
 		Query().
-		Where(
-			user.HasCars(),
-			user.Name("Ariel"),
-		).
+		Where(user.Edge.Cars.Has(), user.Field.Name.EQ("Ariel")).
 		OnlyX(ctx)
-	cars, err := a8m. // Get the groups, that a8m is connected to:
-				QueryGroups(). // (Group(Name=GitHub), Group(Name=GitLab),)
-				QueryUsers().  // (User(Name=Ariel, Age=30), User(Name=Neta, Age=28),)
-				QueryCars().   //
-				Where(         //
-			car.Not( //	Get Neta and Ariel cars, but filter out
-				car.ModelEQ("Mazda"), //	those who named "Mazda"
-			), //
-		). //
+	// Get the groups, that a8m is connected to:
+	// (Group(Name=GitHub), Group(Name=GitLab),)
+	groups := ent.QueryUserGroups(client.User, a8m)
+	// (User(Name=Ariel, Age=30), User(Name=Neta, Age=28),)
+	users := ent.QueryGroupUsersFromQuery(groups)
+	// Get Neta and Ariel cars, but filter out those who named "Mazda".
+	cars, err := ent.QueryUserCarsFromQuery(users).
+		Where(car.Not(car.Field.Model.EQ("Mazda"))).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed getting cars: %w", err)
@@ -271,7 +271,7 @@ func QueryArielCars(ctx context.Context, client *ent.Client) error {
 func QueryGroupWithUsers(ctx context.Context, client *ent.Client) error {
 	groups, err := client.Group.
 		Query().
-		Where(group.HasUsers()).
+		Where(group.Edge.Users.Has()).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed getting groups: %w", err)

@@ -11,8 +11,10 @@ import (
 	"log"
 
 	"entgo.io/ent/examples/privacytenant/ent"
+	"entgo.io/ent/examples/privacytenant/ent/group"
 	"entgo.io/ent/examples/privacytenant/ent/privacy"
 	_ "entgo.io/ent/examples/privacytenant/ent/runtime"
+	"entgo.io/ent/examples/privacytenant/ent/tenant"
 	"entgo.io/ent/examples/privacytenant/ent/user"
 	"entgo.io/ent/examples/privacytenant/viewer"
 
@@ -40,13 +42,13 @@ func Example_createTenants() {
 	// Operation should pass successfully as the user in the viewer-context
 	// is an admin user. First mutation privacy policy in Tenant schema.
 	adminCtx := viewer.NewContext(ctx, viewer.UserViewer{Role: viewer.Admin})
-	hub, err := client.Tenant.Create().SetName("GitHub").Save(adminCtx)
+	hub, err := client.Tenant.Create().With(tenant.Field.Name.Set("GitHub")).Save(adminCtx)
 	if err != nil {
 		log.Fatal("expect tenant creation to pass, but got:", err)
 	}
 	fmt.Println(hub)
 
-	lab, err := client.Tenant.Create().SetName("GitLab").Save(adminCtx)
+	lab, err := client.Tenant.Create().With(tenant.Field.Name.Set("GitLab")).Save(adminCtx)
 	if err != nil {
 		log.Fatal("expect tenant creation to pass, but got:", err)
 	}
@@ -65,8 +67,8 @@ func Example_tenantView() {
 	// Operation should pass successfully as the user in the viewer-context
 	// is an admin user. First mutation privacy policy in Tenant schema.
 	adminCtx := viewer.NewContext(ctx, viewer.UserViewer{Role: viewer.Admin})
-	hub := client.Tenant.Create().SetName("GitHub").SaveX(adminCtx)
-	lab := client.Tenant.Create().SetName("GitLab").SaveX(adminCtx)
+	hub := client.Tenant.Create().With(tenant.Field.Name.Set("GitHub")).SaveX(adminCtx)
+	lab := client.Tenant.Create().With(tenant.Field.Name.Set("GitLab")).SaveX(adminCtx)
 
 	// Create 2 tenant-specific viewer contexts.
 	hubView := viewer.NewContext(ctx, viewer.UserViewer{T: hub})
@@ -74,14 +76,14 @@ func Example_tenantView() {
 
 	// Create 2 users in each tenant.
 	hubUsers := client.User.CreateBulk(
-		client.User.Create().SetName("a8m").SetTenant(hub),
-		client.User.Create().SetName("nati").SetTenant(hub),
+		client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.Tenant.SetID(hub.ID)),
+		client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Tenant.SetID(hub.ID)),
 	).SaveX(hubView)
 	fmt.Println(hubUsers)
 
 	labUsers := client.User.CreateBulk(
-		client.User.Create().SetName("foo").SetTenant(lab),
-		client.User.Create().SetName("bar").SetTenant(lab),
+		client.User.Create().With(user.Field.Name.Set("foo"), user.Edge.Tenant.SetID(lab.ID)),
+		client.User.Create().With(user.Field.Name.Set("bar"), user.Edge.Tenant.SetID(lab.ID)),
 	).SaveX(labView)
 	fmt.Println(labUsers)
 
@@ -103,7 +105,7 @@ func Example_tenantView() {
 
 	// Update operation with specific tenant-view should update
 	// only the tenant in the viewer-context.
-	client.User.Update().SetFoods([]string{"pizza"}).SaveX(hubView)
+	client.User.Update().With(user.Field.Foods.Set([]string{"pizza"})).SaveX(hubView)
 	fmt.Println(client.User.Query().AllX(hubView))
 	fmt.Println(client.User.Query().AllX(labView))
 
@@ -149,8 +151,8 @@ func Example_denyMismatchedTenants() {
 	// Operation should pass successfully as the user in the viewer-context
 	// is an admin user. First mutation privacy policy in Tenant schema.
 	adminCtx := viewer.NewContext(ctx, viewer.UserViewer{Role: viewer.Admin})
-	hub := client.Tenant.Create().SetName("GitHub").SaveX(adminCtx)
-	lab := client.Tenant.Create().SetName("GitLab").SaveX(adminCtx)
+	hub := client.Tenant.Create().With(tenant.Field.Name.Set("GitHub")).SaveX(adminCtx)
+	lab := client.Tenant.Create().With(tenant.Field.Name.Set("GitLab")).SaveX(adminCtx)
 
 	// Create 2 tenant-specific viewer contexts.
 	hubView := viewer.NewContext(ctx, viewer.UserViewer{T: hub})
@@ -158,37 +160,49 @@ func Example_denyMismatchedTenants() {
 
 	// Create 2 users in each tenant.
 	hubUsers := client.User.CreateBulk(
-		client.User.Create().SetName("a8m").SetTenant(hub),
-		client.User.Create().SetName("nati").SetTenant(hub),
+		client.User.Create().With(user.Field.Name.Set("a8m"), user.Edge.Tenant.SetID(hub.ID)),
+		client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Tenant.SetID(hub.ID)),
 	).SaveX(hubView)
 	fmt.Println(hubUsers)
 
 	labUsers := client.User.CreateBulk(
-		client.User.Create().SetName("foo").SetTenant(lab),
-		client.User.Create().SetName("bar").SetTenant(lab),
+		client.User.Create().With(user.Field.Name.Set("foo"), user.Edge.Tenant.SetID(lab.ID)),
+		client.User.Create().With(user.Field.Name.Set("bar"), user.Edge.Tenant.SetID(lab.ID)),
 	).SaveX(labView)
 	fmt.Println(labUsers)
 
 	// Expect operation to fail as the DenyMismatchedTenants rule makes
 	// sure the group and the users are connected to the same tenant.
-	if err := client.Group.Create().SetName("entgo.io").SetTenant(hub).AddUsers(labUsers...).Exec(hubView); !errors.Is(err, privacy.Deny) {
+	if err := client.Group.Create().With(
+		group.Field.Name.Set("entgo.io"),
+		group.Edge.Tenant.SetID(hub.ID),
+		group.Edge.Users.AddIDs(labUsers[0].ID, labUsers[1].ID),
+	).Exec(hubView); !errors.Is(err, privacy.Deny) {
 		log.Fatal("expect operation to fail, since labUsers are not connected to the same tenant")
 	}
-	if err := client.Group.Create().SetName("entgo.io").SetTenant(hub).AddUsers(hubUsers[0], labUsers[0]).Exec(hubView); !errors.Is(err, privacy.Deny) {
+	if err := client.Group.Create().With(
+		group.Field.Name.Set("entgo.io"),
+		group.Edge.Tenant.SetID(hub.ID),
+		group.Edge.Users.AddIDs(hubUsers[0].ID, labUsers[0].ID),
+	).Exec(hubView); !errors.Is(err, privacy.Deny) {
 		log.Fatal("expect operation to fail, since labUsers[0] is not connected to the same tenant")
 	}
 	// Expect mutation to pass as all users belong to the same tenant as the group.
-	entgo := client.Group.Create().SetName("entgo.io").SetTenant(hub).AddUsers(hubUsers...).SaveX(hubView)
+	entgo := client.Group.Create().With(
+		group.Field.Name.Set("entgo.io"),
+		group.Edge.Tenant.SetID(hub.ID),
+		group.Edge.Users.AddIDs(hubUsers[0].ID, hubUsers[1].ID),
+	).SaveX(hubView)
 	fmt.Println(entgo)
 
 	// Expect operation to fail, because the FilterTenantRule rule makes sure
 	// that tenants can update and delete only their groups.
-	if err := entgo.Update().SetName("fail.go").Exec(labView); !ent.IsNotFound(err) {
+	if err := client.Group.UpdateOne(entgo).With(group.Field.Name.Set("fail.go")).Exec(labView); !ent.IsNotFound(err) {
 		log.Fatal("expect operation to fail, since the group (entgo) is managed by a different tenant (hub), but got:", err)
 	}
 
 	// Operation should pass in case it was applied with the right viewer-context.
-	entgo = entgo.Update().SetName("entgo").SaveX(hubView)
+	entgo = client.Group.UpdateOne(entgo).With(group.Field.Name.Set("entgo")).SaveX(hubView)
 	fmt.Println(entgo)
 
 	// Output:

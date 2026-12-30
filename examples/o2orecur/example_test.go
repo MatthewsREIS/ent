@@ -37,7 +37,7 @@ func Example_o2oRecur() {
 func Do(ctx context.Context, client *ent.Client) error {
 	head, err := client.Node.
 		Create().
-		SetValue(1).
+		With(node.Field.Value.Set(1)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating the head: %w", err)
@@ -47,8 +47,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	for i := 0; i < 4; i++ {
 		curr, err = client.Node.
 			Create().
-			SetValue(curr.Value + 1).
-			SetPrev(curr).
+			With(node.Field.Value.Set(curr.Value+1), node.Edge.Prev.SetID(curr.ID)).
 			Save(ctx)
 		if err != nil {
 			return err
@@ -56,7 +55,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	}
 
 	// Loop over the list and print it. `FirstX` panics if an error occur.
-	for curr = head; curr != nil; curr = curr.QueryNext().FirstX(ctx) {
+	for curr = head; curr != nil; curr = ent.QueryNodeNext(client.Node, curr).FirstX(ctx) {
 		fmt.Printf(" %d", curr.Value)
 	}
 	// Output: 1 2 3 4 5
@@ -65,17 +64,17 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// The tail of the list, has no "next".
 	tail, err := client.Node.
 		Query().
-		Where(node.Not(node.HasNext())).
+		Where(node.Not(node.Edge.Next.Has())).
 		Only(ctx)
 	if err != nil {
 		return fmt.Errorf("getting the tail of the list: %v", tail)
 	}
-	tail, err = tail.Update().SetNext(head).Save(ctx)
+	tail, err = client.Node.UpdateOne(tail).With(node.Edge.Next.SetID(head.ID)).Save(ctx)
 	if err != nil {
 		return err
 	}
 	// Check that the change actually applied:
-	prev, err := head.QueryPrev().Only(ctx)
+	prev, err := ent.QueryNodePrev(client.Node, head).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("getting head's prev: %w", err)
 	}

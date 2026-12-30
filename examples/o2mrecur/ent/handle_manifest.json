@@ -1,0 +1,42 @@
+{
+	"node": {
+		"fields": {
+			"ParentID": true,
+			"Value": true
+		},
+		"edges": {
+			"Children": true,
+			"Parent": true
+		},
+		"noBareEQ": {
+			"Value": true
+		},
+		"importPath": "entgo.io/ent/examples/o2mrecur/ent/node",
+		"setters": {
+			"Children": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Child"
+			},
+			"ParentID": {
+				"kind": "edgefield",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Value": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

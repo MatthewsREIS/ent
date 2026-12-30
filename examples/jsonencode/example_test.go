@@ -11,6 +11,8 @@ import (
 	"log"
 
 	"entgo.io/ent/examples/jsonencode/ent"
+	"entgo.io/ent/examples/jsonencode/ent/pet"
+	"entgo.io/ent/examples/jsonencode/ent/user"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -26,28 +28,28 @@ func Example_jsonEncode() {
 		log.Fatalf("failed creating schema resources: %v", err)
 	}
 
-	a8m := client.User.Create().SetName("a8m").SetAge(10).SaveX(ctx)
+	a8m := client.User.Create().With(user.Field.Name.Set("a8m"), user.Field.Age.Set(10)).SaveX(ctx)
 	buf, err := json.Marshal(a8m)
 	if err != nil {
 		log.Fatalf("failed marshaling user: %v", err)
 	}
 	fmt.Println(string(buf))
 
-	xabi := client.Pet.Create().SetName("xabi").SetAge(1).SetOwner(a8m).SaveX(ctx)
+	xabi := client.Pet.Create().With(pet.Field.Name.Set("xabi"), pet.Field.Age.Set(1), pet.Edge.Owner.SetID(a8m.ID)).SaveX(ctx)
 	buf, err = json.Marshal(xabi)
 	if err != nil {
 		log.Fatalf("failed marshaling pet: %v", err)
 	}
 	fmt.Println(string(buf))
 
-	users := client.User.Query().WithPets().AllX(ctx)
+	users := ent.WithUserPets(client.User.Query()).AllX(ctx)
 	buf, err = json.Marshal(users)
 	if err != nil {
 		log.Fatalf("failed marshaling users: %v", err)
 	}
 	fmt.Println(string(buf))
 
-	pets := client.Pet.Query().WithOwner().AllX(ctx)
+	pets := ent.WithPetOwner(client.Pet.Query()).AllX(ctx)
 	buf, err = json.Marshal(pets)
 	if err != nil {
 		log.Fatalf("failed marshaling pets: %v", err)

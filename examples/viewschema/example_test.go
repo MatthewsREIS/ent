@@ -12,7 +12,9 @@ import (
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/examples/viewschema/ent"
+	"entgo.io/ent/examples/viewschema/ent/pet"
 	"entgo.io/ent/examples/viewschema/ent/petusername"
+	"entgo.io/ent/examples/viewschema/ent/user"
 
 	"ariga.io/atlas-go-sdk/atlasexec"
 	_ "github.com/lib/pq"
@@ -46,14 +48,18 @@ func TestViews(t *testing.T) {
 		client.User.Delete().ExecX(ctx)
 		client.Pet.Delete().ExecX(ctx)
 	})
-	u1 := client.User.Create().SetName("a8m").SetPrivateInfo("secret").SetPublicInfo("public").SaveX(ctx)
+	u1 := client.User.Create().With(
+		user.Field.Name.Set("a8m"),
+		user.Field.PrivateInfo.Set("secret"),
+		user.Field.PublicInfo.Set("public"),
+	).SaveX(ctx)
 	v1 := client.CleanUser.Query().OnlyX(ctx)
 	require.Equal(t, u1.ID, v1.ID)
 	require.Equal(t, u1.Name, v1.Name)
 	require.Equal(t, u1.PublicInfo, v1.PublicInfo)
 
-	p1 := client.Pet.Create().SetName("pedro").SaveX(ctx)
-	names := client.PetUserName.Query().Order(petusername.ByName()).AllX(ctx)
+	p1 := client.Pet.Create().With(pet.Field.Name.Set("pedro")).SaveX(ctx)
+	names := client.PetUserName.Query().Order(petusername.Field.Name.Order()).AllX(ctx)
 	require.Len(t, names, 2)
 	require.Equal(t, names[0].Name, u1.Name)
 	require.Equal(t, names[1].Name, p1.Name)

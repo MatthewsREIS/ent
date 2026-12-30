@@ -10,6 +10,8 @@ import (
 	"log"
 
 	"entgo.io/ent/examples/o2m2types/ent"
+	"entgo.io/ent/examples/o2m2types/ent/pet"
+	"entgo.io/ent/examples/o2m2types/ent/user"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -38,14 +40,14 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Create the 2 pets.
 	pedro, err := client.Pet.
 		Create().
-		SetName("pedro").
+		With(pet.Field.Name.Set("pedro")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating pet: %w", err)
 	}
 	lola, err := client.Pet.
 		Create().
-		SetName("lola").
+		With(pet.Field.Name.Set("lola")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating pet: %w", err)
@@ -53,9 +55,11 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Create the user, and add its pets on the creation.
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
-		AddPets(pedro, lola).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("a8m"),
+			user.Edge.Pets.AddIDs(pedro.ID, lola.ID),
+		).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
@@ -64,15 +68,14 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Output: User(id=1, age=30, name=a8m)
 
 	// Query the owner. Unlike `Only`, `OnlyX` panics if an error occurs.
-	owner := pedro.QueryOwner().OnlyX(ctx)
+	owner := ent.QueryPetOwner(client.Pet, pedro).OnlyX(ctx)
 	fmt.Println(owner.Name)
 	// Output: a8m
 
 	// Traverse the sub-graph. Unlike `Count`, `CountX` panics if an error occurs.
-	count := pedro.
-		QueryOwner(). // a8m
-		QueryPets().  // pedro, lola
-		CountX(ctx)   // count
+	owners := ent.QueryPetOwner(client.Pet, pedro) // a8m
+	pets := ent.QueryUserPetsFromQuery(owners)     // pedro, lola
+	count := pets.CountX(ctx)                      // count
 	fmt.Println(count)
 	// Output: 2
 	return nil

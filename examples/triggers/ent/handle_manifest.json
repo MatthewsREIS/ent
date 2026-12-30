@@ -1,0 +1,63 @@
+{
+	"user": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/triggers/ent/user",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	},
+	"userauditlog": {
+		"fields": {
+			"NewValue": true,
+			"OldValue": true,
+			"OperationTime": true,
+			"OperationType": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/triggers/ent/userauditlog",
+		"setters": {
+			"NewValue": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"OldValue": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"OperationTime": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"OperationType": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

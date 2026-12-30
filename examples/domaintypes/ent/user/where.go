@@ -5,122 +5,23 @@ package user
 import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/examples/domaintypes/ent/predicate"
+	"entgo.io/ent/runtime/entfield"
 )
 
-// ID filters vertices based on their ID field.
-func ID(id int) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldID, id))
+// Field holds typed predicate/order handles for every comparable field of the User type.
+var Field = struct {
+	// ID is the handle for the id field.
+	ID entfield.Number[int]
+	// PostalCode is the handle for the "postal_code" field.
+	PostalCode entfield.String[string]
+}{
+	ID:         entfield.NewNumber[int](FieldID, "id"),
+	PostalCode: entfield.NewString[string](FieldPostalCode, "postal_code"),
 }
 
-// IDEQ applies the EQ predicate on the ID field.
-func IDEQ(id int) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldID, id))
-}
-
-// IDNEQ applies the NEQ predicate on the ID field.
-func IDNEQ(id int) predicate.User {
-	return predicate.User(sql.FieldNEQ(FieldID, id))
-}
-
-// IDIn applies the In predicate on the ID field.
-func IDIn(ids ...int) predicate.User {
-	return predicate.User(sql.FieldIn(FieldID, ids...))
-}
-
-// IDNotIn applies the NotIn predicate on the ID field.
-func IDNotIn(ids ...int) predicate.User {
-	return predicate.User(sql.FieldNotIn(FieldID, ids...))
-}
-
-// IDGT applies the GT predicate on the ID field.
-func IDGT(id int) predicate.User {
-	return predicate.User(sql.FieldGT(FieldID, id))
-}
-
-// IDGTE applies the GTE predicate on the ID field.
-func IDGTE(id int) predicate.User {
-	return predicate.User(sql.FieldGTE(FieldID, id))
-}
-
-// IDLT applies the LT predicate on the ID field.
-func IDLT(id int) predicate.User {
-	return predicate.User(sql.FieldLT(FieldID, id))
-}
-
-// IDLTE applies the LTE predicate on the ID field.
-func IDLTE(id int) predicate.User {
-	return predicate.User(sql.FieldLTE(FieldID, id))
-}
-
-// PostalCode applies equality check predicate on the "postal_code" field. It's identical to PostalCodeEQ.
-func PostalCode(v string) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldPostalCode, v))
-}
-
-// PostalCodeEQ applies the EQ predicate on the "postal_code" field.
-func PostalCodeEQ(v string) predicate.User {
-	return predicate.User(sql.FieldEQ(FieldPostalCode, v))
-}
-
-// PostalCodeNEQ applies the NEQ predicate on the "postal_code" field.
-func PostalCodeNEQ(v string) predicate.User {
-	return predicate.User(sql.FieldNEQ(FieldPostalCode, v))
-}
-
-// PostalCodeIn applies the In predicate on the "postal_code" field.
-func PostalCodeIn(vs ...string) predicate.User {
-	return predicate.User(sql.FieldIn(FieldPostalCode, vs...))
-}
-
-// PostalCodeNotIn applies the NotIn predicate on the "postal_code" field.
-func PostalCodeNotIn(vs ...string) predicate.User {
-	return predicate.User(sql.FieldNotIn(FieldPostalCode, vs...))
-}
-
-// PostalCodeGT applies the GT predicate on the "postal_code" field.
-func PostalCodeGT(v string) predicate.User {
-	return predicate.User(sql.FieldGT(FieldPostalCode, v))
-}
-
-// PostalCodeGTE applies the GTE predicate on the "postal_code" field.
-func PostalCodeGTE(v string) predicate.User {
-	return predicate.User(sql.FieldGTE(FieldPostalCode, v))
-}
-
-// PostalCodeLT applies the LT predicate on the "postal_code" field.
-func PostalCodeLT(v string) predicate.User {
-	return predicate.User(sql.FieldLT(FieldPostalCode, v))
-}
-
-// PostalCodeLTE applies the LTE predicate on the "postal_code" field.
-func PostalCodeLTE(v string) predicate.User {
-	return predicate.User(sql.FieldLTE(FieldPostalCode, v))
-}
-
-// PostalCodeContains applies the Contains predicate on the "postal_code" field.
-func PostalCodeContains(v string) predicate.User {
-	return predicate.User(sql.FieldContains(FieldPostalCode, v))
-}
-
-// PostalCodeHasPrefix applies the HasPrefix predicate on the "postal_code" field.
-func PostalCodeHasPrefix(v string) predicate.User {
-	return predicate.User(sql.FieldHasPrefix(FieldPostalCode, v))
-}
-
-// PostalCodeHasSuffix applies the HasSuffix predicate on the "postal_code" field.
-func PostalCodeHasSuffix(v string) predicate.User {
-	return predicate.User(sql.FieldHasSuffix(FieldPostalCode, v))
-}
-
-// PostalCodeEqualFold applies the EqualFold predicate on the "postal_code" field.
-func PostalCodeEqualFold(v string) predicate.User {
-	return predicate.User(sql.FieldEqualFold(FieldPostalCode, v))
-}
-
-// PostalCodeContainsFold applies the ContainsFold predicate on the "postal_code" field.
-func PostalCodeContainsFold(v string) predicate.User {
-	return predicate.User(sql.FieldContainsFold(FieldPostalCode, v))
-}
+// Edge holds typed edge handles for every edge of the User type.
+var Edge = struct {
+}{}
 
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.User) predicate.User {
