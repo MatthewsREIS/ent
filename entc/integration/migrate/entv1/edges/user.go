@@ -77,7 +77,7 @@ func QueryUserParent(c *user.UserClient, _m *user.User) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, user.ParentTable, user.ParentColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -104,6 +104,7 @@ func QueryUserParentFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2O, true, user.ParentTable, user.ParentColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -164,7 +165,7 @@ func QueryUserChildren(c *user.UserClient, _m *user.User) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.ChildrenTable, user.ChildrenColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -191,6 +192,7 @@ func QueryUserChildrenFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.O2M, false, user.ChildrenTable, user.ChildrenColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -254,7 +256,7 @@ func QueryUserSpouse(c *user.UserClient, _m *user.User) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, user.SpouseTable, user.SpouseColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -281,6 +283,7 @@ func QueryUserSpouseFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.O2O, false, user.SpouseTable, user.SpouseColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -340,7 +343,7 @@ func QueryUserCar(c *user.UserClient, _m *user.User) *car.CarQuery {
 			sqlgraph.To(car.Table, car.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, false, user.CarTable, user.CarColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -367,6 +370,7 @@ func QueryUserCarFromQuery(q *user.UserQuery) *car.CarQuery {
 			sqlgraph.Edge(sqlgraph.O2O, false, user.CarTable, user.CarColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

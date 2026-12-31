@@ -1,0 +1,19 @@
+{
+	"user": {
+		"fields": {
+			"Address": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/compositetypes/ent/user",
+		"setters": {
+			"Address": {
+				"kind": "field",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

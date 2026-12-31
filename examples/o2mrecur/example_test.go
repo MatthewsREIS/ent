@@ -38,7 +38,7 @@ func Example_o2mRecur() {
 func Do(ctx context.Context, client *ent.Client) error {
 	root, err := client.Node.
 		Create().
-		SetValue(2).
+		With(node.Field.Value.Set(2)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating the root: %w", err)
@@ -56,23 +56,19 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	n1 := client.Node.
 		Create().
-		SetValue(1).
-		SetParent(root).
+		With(node.Field.Value.Set(1), node.Edge.Parent.SetID(root.ID)).
 		SaveX(ctx)
 	n4 := client.Node.
 		Create().
-		SetValue(4).
-		SetParent(root).
+		With(node.Field.Value.Set(4), node.Edge.Parent.SetID(root.ID)).
 		SaveX(ctx)
 	n3 := client.Node.
 		Create().
-		SetValue(3).
-		SetParent(n4).
+		With(node.Field.Value.Set(3), node.Edge.Parent.SetID(n4.ID)).
 		SaveX(ctx)
 	n5 := client.Node.
 		Create().
-		SetValue(5).
-		SetParent(n4).
+		With(node.Field.Value.Set(5), node.Edge.Parent.SetID(n4.ID)).
 		SaveX(ctx)
 
 	fmt.Println("Tree leafs", []int{n1.Value, n3.Value, n5.Value})
@@ -81,10 +77,10 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Get all leafs (nodes without children).
 	// Unlike `Int`, `IntX` panics if an error occurs.
 	ints := client.Node.
-		Query().                             // All nodes.
-		Where(node.Not(node.HasChildren())). // Only leafs.
-		Order(ent.Asc(node.FieldValue)).     // Order by their `value` field.
-		GroupBy(node.FieldValue).            // Extract only the `value` field.
+		Query().                                   // All nodes.
+		Where(node.Not(node.Edge.Children.Has())). // Only leafs.
+		Order(ent.Asc(node.FieldValue)).           // Order by their `value` field.
+		GroupBy(node.FieldValue).                  // Extract only the `value` field.
 		IntsX(ctx)
 	fmt.Println(ints)
 	// Output: [1 3 5]
@@ -93,7 +89,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Only`, `OnlyX` panics if an error occurs.
 	orphan := client.Node.
 		Query().
-		Where(node.Not(node.HasParent())).
+		Where(node.Not(node.Edge.Parent.Has())).
 		OnlyX(ctx)
 	fmt.Println(orphan)
 	// Output: Node(id=1, value=2, parent_id=0)

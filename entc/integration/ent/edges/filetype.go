@@ -130,7 +130,7 @@ func QueryFileTypeFiles(c *filetype.FileTypeClient, _m *filetype.FileType) *file
 			sqlgraph.To(file.Table, file.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, filetype.FilesTable, filetype.FilesColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -157,6 +157,7 @@ func QueryFileTypeFilesFromQuery(q *filetype.FileTypeQuery) *file.FileQuery {
 			sqlgraph.Edge(sqlgraph.O2M, false, filetype.FilesTable, filetype.FilesColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

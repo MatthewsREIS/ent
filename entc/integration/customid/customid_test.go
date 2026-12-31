@@ -109,20 +109,20 @@ func CustomID(t *testing.T, client *ent.Client) {
 
 	hub := client.Group.Create().With(group.Field.ID.Set(3), group.Edge.Users.AddIDs(a8m.ID, nat.ID)).SaveX(ctx)
 	require.Equal(t, 3, hub.ID)
-	require.Equal(t, []int{1, 5}, client.Group.QueryUsers(hub).Order(ent.Asc(user.FieldID)).IDsX(ctx))
+	require.Equal(t, []int{1, 5}, ent.QueryGroupUsers(client.Group, hub).Order(ent.Asc(user.FieldID)).IDsX(ctx))
 
 	blb := client.Blob.Create().SaveX(ctx)
 	require.NotEmpty(t, blb.ID, "use default value")
 	id := uuid.New()
 	chd := client.Blob.Create().With(blob.Field.ID.Set(id), blob.Edge.Parent.SetID(blb.ID)).SaveX(ctx)
 	require.Equal(t, id, chd.ID, "use provided id")
-	require.Equal(t, blb.ID, client.Blob.QueryParent(chd).OnlyX(ctx).ID)
+	require.Equal(t, blb.ID, ent.QueryBlobParent(client.Blob, chd).OnlyX(ctx).ID)
 	lnk := client.Blob.Create().With(blob.Field.ID.Set(uuid.New()), blob.Edge.Links.AddIDs(chd.ID, blb.ID)).SaveX(ctx)
-	require.Equal(t, 2, client.Blob.QueryLinks(lnk).CountX(ctx))
-	require.Equal(t, lnk.ID, client.Blob.QueryLinks(chd).OnlyX(ctx).ID)
-	require.Equal(t, lnk.ID, client.Blob.QueryLinks(blb).OnlyX(ctx).ID)
+	require.Equal(t, 2, ent.QueryBlobLinks(client.Blob, lnk).CountX(ctx))
+	require.Equal(t, lnk.ID, ent.QueryBlobLinks(client.Blob, chd).OnlyX(ctx).ID)
+	require.Equal(t, lnk.ID, ent.QueryBlobLinks(client.Blob, blb).OnlyX(ctx).ID)
 	require.Len(t, client.Blob.Query().IDsX(ctx), 3)
-	links := client.Blob.QueryBlobLinks(lnk).AllX(ctx)
+	links := ent.QueryBlobBlobLinks(client.Blob, lnk).AllX(ctx)
 	require.Len(t, links, 2)
 	require.Equal(t, lnk.ID, links[0].BlobID)
 	require.NotEqual(t, uuid.Nil, links[0].LinkID)
@@ -130,14 +130,14 @@ func CustomID(t *testing.T, client *ent.Client) {
 	require.NotEqual(t, uuid.Nil, links[1].LinkID)
 
 	pedro := client.Pet.Create().With(pet.Field.ID.Set("pedro"), pet.Edge.Owner.SetID(a8m.ID)).SaveX(ctx)
-	require.Equal(t, a8m.ID, client.Pet.QueryOwner(pedro).OnlyIDX(ctx))
-	require.Equal(t, pedro.ID, client.User.QueryPets(a8m).OnlyIDX(ctx))
+	require.Equal(t, a8m.ID, ent.QueryPetOwner(client.Pet, pedro).OnlyIDX(ctx))
+	require.Equal(t, pedro.ID, ent.QueryUserPets(client.User, a8m).OnlyIDX(ctx))
 	xabi := client.Pet.Create().With(pet.Field.ID.Set("xabi"), pet.Edge.Friends.AddIDs(pedro.ID), pet.Edge.BestFriend.SetID(pedro.ID)).SaveX(ctx)
 	require.Equal(t, "xabi", xabi.ID)
 	pedro = client.Pet.Query().Where(pet.Edge.Owner.HasWith(user.Field.ID.EQ(a8m.ID))).OnlyX(ctx)
 	require.Equal(t, "pedro", pedro.ID)
 
-	pets := client.Pet.Query().WithFriends().WithBestFriend().Order(ent.Asc(pet.FieldID)).AllX(ctx)
+	pets := ent.WithPetBestFriend(ent.WithPetFriends(client.Pet.Query())).Order(ent.Asc(pet.FieldID)).AllX(ctx)
 	require.Len(t, pets, 2)
 
 	require.Equal(t, pedro.ID, pets[0].ID)
@@ -154,7 +154,7 @@ func CustomID(t *testing.T, client *ent.Client) {
 
 	bee := client.Car.Create().With(car.Field.Model.Set("Chevrolet Camaro"), car.Edge.Owner.SetID(pedro.ID)).SaveX(ctx)
 	require.NotNil(t, bee)
-	bee = client.Car.Query().WithOwner().OnlyX(ctx)
+	bee = ent.WithCarOwner(client.Car.Query()).OnlyX(ctx)
 	require.Equal(t, "Chevrolet Camaro", bee.Model)
 	require.NotNil(t, bee.Edges.Owner)
 	require.Equal(t, pedro.ID, bee.Edges.Owner.ID)
@@ -165,10 +165,10 @@ func CustomID(t *testing.T, client *ent.Client) {
 		client.Pet.Create().With(pet.Edge.Friends.AddIDs(pedro.ID, xabi.ID)),
 	).SaveX(ctx)
 	require.Equal(t, "luna", pets[0].ID)
-	require.Equal(t, xabi.ID, client.Pet.QueryFriends(pets[0]).OnlyIDX(ctx))
+	require.Equal(t, xabi.ID, ent.QueryPetFriends(client.Pet, pets[0]).OnlyIDX(ctx))
 	require.Equal(t, "layla", pets[1].ID)
-	require.Equal(t, pedro.ID, client.Pet.QueryFriends(pets[1]).OnlyIDX(ctx))
-	require.Equal(t, []string{"pedro", "xabi"}, client.Pet.QueryFriends(pets[2]).Order(ent.Asc(pet.FieldID)).IDsX(ctx))
+	require.Equal(t, pedro.ID, ent.QueryPetFriends(client.Pet, pets[1]).OnlyIDX(ctx))
+	require.Equal(t, []string{"pedro", "xabi"}, ent.QueryPetFriends(client.Pet, pets[2]).Order(ent.Asc(pet.FieldID)).IDsX(ctx))
 
 	u1, u2 := uuid.New(), uuid.New()
 	blobs := client.Blob.CreateBulk(
@@ -182,13 +182,13 @@ func CustomID(t *testing.T, client *ent.Client) {
 	require.NotEmpty(t, parent.ID)
 	require.NotEmpty(t, parent.Text)
 	child := client.Note.Create().With(note.Field.Text.Set("child"), note.Edge.Parent.SetID(parent.ID)).SaveX(ctx)
-	require.NotEmpty(t, client.Note.QueryParent(child).OnlyIDX(ctx))
+	require.NotEmpty(t, ent.QueryNoteParent(client.Note, child).OnlyIDX(ctx))
 
 	pdoc := client.Doc.Create().With(doc.Field.Text.Set("parent")).SaveX(ctx)
 	require.NotEmpty(t, pdoc.ID)
 	require.NotEmpty(t, pdoc.Text)
 	cdoc := client.Doc.Create().With(doc.Field.Text.Set("child"), doc.Edge.Parent.SetID(pdoc.ID)).SaveX(ctx)
-	require.NotEmpty(t, client.Doc.QueryParent(cdoc).OnlyIDX(ctx))
+	require.NotEmpty(t, ent.QueryDocParent(client.Doc, cdoc).OnlyIDX(ctx))
 
 	t.Run("IntSID", func(t *testing.T) {
 		root := client.IntSID.Create().SaveX(ctx)
@@ -199,13 +199,13 @@ func CustomID(t *testing.T, client *ent.Client) {
 		).SaveX(ctx)
 		require.EqualValues(t, sid.ID("2"), children[0].ID)
 		require.EqualValues(t, sid.ID("3"), children[1].ID)
-		el := client.IntSID.Query().Where(intsid.Field.ID.EQ(root.ID)).WithChildren().AllX(ctx)
+		el := ent.WithIntSIDChildren(client.IntSID.Query().Where(intsid.Field.ID.EQ(root.ID))).AllX(ctx)
 		require.EqualValues(t, 1, len(el))
 		require.EqualValues(t, 2, len(el[0].Edges.Children))
 		cid := sid.ID("100")
 		child := client.IntSID.Create().With(intsid.Field.ID.Set(cid), intsid.Edge.Parent.SetID(root.ID)).SaveX(ctx)
 		require.EqualValues(t, cid, child.ID)
-		require.EqualValues(t, root.ID, client.IntSID.QueryParent(child).OnlyX(ctx).ID)
+		require.EqualValues(t, root.ID, ent.QueryIntSIDParent(client.IntSID, child).OnlyX(ctx).ID)
 	})
 
 	t.Run("Upsert", func(t *testing.T) {
@@ -247,7 +247,7 @@ func CustomID(t *testing.T, client *ent.Client) {
 		tk := client.Token.Create().With(token.Edge.Account.SetID(a.ID), token.Field.Body.Set("token")).SaveX(ctx)
 		require.NotEmpty(t, tk.ID)
 
-		ta := client.Token.Query().Where(token.Field.Body.EQ("token")).WithAccount().FirstX(ctx)
+		ta := ent.WithTokenAccount(client.Token.Query().Where(token.Field.Body.EQ("token"))).FirstX(ctx)
 		require.Equal(t, tk.ID, ta.ID)
 		require.NotNil(t, ta.Edges.Account)
 		require.Equal(t, a.ID, ta.Edges.Account.ID)
@@ -267,7 +267,7 @@ func BytesID(t *testing.T, client *ent.Client) {
 	s := client.Session.Create().SaveX(ctx)
 	require.NotEmpty(t, s.ID)
 	client.Device.Create().With(device.Edge.ActiveSession.SetID(s.ID), device.Edge.Sessions.AddIDs(s.ID)).SaveX(ctx)
-	d := client.Device.Query().WithActiveSession().WithSessions().OnlyX(ctx)
+	d := ent.WithDeviceSessions(ent.WithDeviceActiveSession(client.Device.Query())).OnlyX(ctx)
 	require.Equal(t, s.ID, d.Edges.ActiveSession.ID)
 	require.Equal(t, s.ID, d.Edges.Sessions[0].ID)
 }

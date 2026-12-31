@@ -5,7 +5,8 @@ package user
 import (
 	"fmt"
 
-	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/examples/enumtypes/ent/internal"
+	"entgo.io/ent/runtime/entfield"
 )
 
 const (
@@ -35,8 +36,8 @@ func ValidColumn(column string) bool {
 	return false
 }
 
-// Status defines the type for the "status" enum field.
-type Status string
+// Status is an alias for the enum type defined in the internal package.
+type Status = internal.UserStatus
 
 // Status values.
 const (
@@ -44,10 +45,6 @@ const (
 	StatusInactive Status = "inactive"
 	StatusPending  Status = "pending"
 )
-
-func (s Status) String() string {
-	return string(s)
-}
 
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
@@ -60,14 +57,4 @@ func StatusValidator(s Status) error {
 }
 
 // OrderOption defines the ordering options for the User queries.
-type OrderOption func(*sql.Selector)
-
-// ByID orders the results by the id field.
-func ByID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldID, opts...).ToFunc()
-}
-
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
+type OrderOption = entfield.Order

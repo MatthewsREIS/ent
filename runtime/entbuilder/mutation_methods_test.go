@@ -152,8 +152,8 @@ func TestMutation_IDTypedReturn(t *testing.T) {
 	// If the second type param is dropped or ID() reverts to (any, bool),
 	// the assignment fails the build — which is exactly the regression we
 	// are guarding against.
-	var typed int = id
-	require.Equal(t, 42, typed)
+	typed := []int{id}
+	require.Equal(t, []int{42}, typed)
 }
 
 func idFieldDescriptor() *entbuilder.Descriptor {

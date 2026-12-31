@@ -18,8 +18,8 @@ type testPred = func(*sql.Selector)
 
 func TestQueryState_AddPredicates(t *testing.T) {
 	s := &entbuilder.QueryState[testPred]{Ctx: &ent.QueryContext{}}
-	p1 := testPred(func(*sql.Selector) {})
-	p2 := testPred(func(*sql.Selector) {})
+	p1 := func(*sql.Selector) {}
+	p2 := func(*sql.Selector) {}
 	s.AddPredicates(p1, p2)
 	require.Len(t, s.Predicates, 2)
 }

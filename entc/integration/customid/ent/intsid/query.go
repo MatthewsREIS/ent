@@ -446,6 +446,7 @@ func (_q *IntSIDQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector = _q.Sql
 		selector.Select(selector.Columns(columns...)...)
 	}
+	selector.WithContext(ctx)
 	if _q.Ctx.Unique != nil && *_q.Ctx.Unique {
 		selector.Distinct()
 	}
@@ -579,7 +580,9 @@ var intsidCreateDescriptor = &entbuilder.CreateDescriptor[Config, IntSID, *IntSI
 			case sid.ID:
 				n.ID = x
 			case int64:
-				n.ID = sid.ID(x)
+				if err := n.ID.Scan(x); err != nil {
+					return fmt.Errorf("unexpected IntSID.ID type: %w", err)
+				}
 			default:
 				return fmt.Errorf("unexpected IntSID.ID type: %T", v)
 			}

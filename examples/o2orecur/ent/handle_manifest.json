@@ -1,0 +1,42 @@
+{
+	"node": {
+		"fields": {
+			"PrevID": true,
+			"Value": true
+		},
+		"edges": {
+			"Next": true,
+			"Prev": true
+		},
+		"noBareEQ": {
+			"Value": true
+		},
+		"importPath": "entgo.io/ent/examples/o2orecur/ent/node",
+		"setters": {
+			"Next": {
+				"kind": "edge",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": true,
+				"methodBase": ""
+			},
+			"PrevID": {
+				"kind": "edgefield",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Value": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

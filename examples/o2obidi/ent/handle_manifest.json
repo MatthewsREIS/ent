@@ -1,0 +1,38 @@
+{
+	"user": {
+		"fields": {
+			"Age": true,
+			"Name": true
+		},
+		"edges": {
+			"Spouse": true
+		},
+		"importPath": "entgo.io/ent/examples/o2obidi/ent/user",
+		"setters": {
+			"Age": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Spouse": {
+				"kind": "edge",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": true,
+				"methodBase": ""
+			}
+		}
+	}
+}

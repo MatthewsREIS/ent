@@ -1,0 +1,22 @@
+{
+	"user": {
+		"fields": {
+			"Status": true
+		},
+		"edges": {},
+		"noBareEQ": {
+			"Status": true
+		},
+		"importPath": "entgo.io/ent/examples/enumtypes/ent/user",
+		"setters": {
+			"Status": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

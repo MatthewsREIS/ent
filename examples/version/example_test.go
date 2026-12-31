@@ -29,22 +29,26 @@ func Example_optimisticLock() {
 		log.Fatalf("failed creating schema resources: %v", err)
 	}
 
-	usr := client.User.Create().SetStatus(user.StatusOnline).SaveX(ctx)
+	usr := client.User.Create().With(user.Field.Status.Set(user.StatusOnline)).SaveX(ctx)
 	fmt.Println(usr.ID, usr.Status)
 
 	usrCopy := client.User.Query().OnlyX(ctx)
 	affected := client.User.Update().
-		Where(user.ID(usrCopy.ID), user.Version(usrCopy.Version)).
-		SetStatus(user.StatusOffline).
-		SetVersion(time.Now().UnixNano()).
+		Where(user.Field.ID.EQ(usrCopy.ID), user.Field.Version.EQ(usrCopy.Version)).
+		With(
+			user.Field.Status.Set(user.StatusOffline),
+			user.Field.Version.Set(time.Now().UnixNano()),
+		).
 		SaveX(ctx)
 	fmt.Println(affected)
 
 	// The operation won't updated the database because the user was updated by another process (usrCopy).
 	affected = client.User.Update().
-		Where(user.ID(usr.ID), user.Version(usr.Version)).
-		SetStatus(user.StatusOffline).
-		SetVersion(time.Now().UnixNano()).
+		Where(user.Field.ID.EQ(usr.ID), user.Field.Version.EQ(usr.Version)).
+		With(
+			user.Field.Status.Set(user.StatusOffline),
+			user.Field.Version.Set(time.Now().UnixNano()),
+		).
 		SaveX(ctx)
 	fmt.Println(affected)
 

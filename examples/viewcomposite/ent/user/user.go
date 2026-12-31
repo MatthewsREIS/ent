@@ -3,7 +3,7 @@
 package user
 
 import (
-	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/runtime/entfield"
 )
 
 const (
@@ -40,24 +40,4 @@ func ValidColumn(column string) bool {
 }
 
 // OrderOption defines the ordering options for the User queries.
-type OrderOption func(*sql.Selector)
-
-// ByID orders the results by the id field.
-func ByID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldID, opts...).ToFunc()
-}
-
-// ByName orders the results by the name field.
-func ByName(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldName, opts...).ToFunc()
-}
-
-// ByPublicInfo orders the results by the public_info field.
-func ByPublicInfo(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPublicInfo, opts...).ToFunc()
-}
-
-// ByPrivateInfo orders the results by the private_info field.
-func ByPrivateInfo(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldPrivateInfo, opts...).ToFunc()
-}
+type OrderOption = entfield.Order

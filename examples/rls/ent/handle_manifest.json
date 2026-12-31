@@ -1,0 +1,45 @@
+{
+	"tenant": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/rls/ent/tenant",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	},
+	"user": {
+		"fields": {
+			"Name": true,
+			"TenantID": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/rls/ent/user",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"TenantID": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

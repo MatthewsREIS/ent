@@ -20,11 +20,10 @@ import (
 // SplitMode defines the strategy used for file splitting.
 type SplitMode string
 
-const (
-	// SplitModeType splits declarations into deterministic files by schema type.
-	SplitModeType   SplitMode = "type"
-	splitFileMarker           = "// entc:split-file"
-)
+// SplitModeType splits declarations into deterministic files by schema type.
+const SplitModeType SplitMode = "type"
+
+const splitFileMarker = "// entc:split-file"
 
 // SplitConfig configures optional splitting of generated Go assets.
 //

@@ -63,7 +63,7 @@ func Example_traversal() {
 func Gen(ctx context.Context, client *ent.Client) error {
 	hub, err := client.Group.
 		Create().
-		SetName("Github").
+		With(group.Field.Name.Set("Github")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("failed creating the group: %w", err)
@@ -72,41 +72,40 @@ func Gen(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	dan := client.User.
 		Create().
-		SetAge(29).
-		SetName("Dan").
-		AddManage(hub).
+		With(user.Field.Age.Set(29), user.Field.Name.Set("Dan"), user.Edge.Manage.AddIDs(hub.ID)).
 		SaveX(ctx)
 
 	// Create "Ariel" and its pets.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("Ariel").
-		AddGroups(hub).
-		AddFriends(dan).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("Ariel"),
+			user.Edge.Groups.AddIDs(hub.ID),
+			user.Edge.Friends.AddIDs(dan.ID),
+		).
 		SaveX(ctx)
 	pedro := client.Pet.
 		Create().
-		SetName("Pedro").
-		SetOwner(a8m).
+		With(pet.Field.Name.Set("Pedro"), pet.Edge.Owner.SetID(a8m.ID)).
 		SaveX(ctx)
 	xabi := client.Pet.
 		Create().
-		SetName("Xabi").
-		SetOwner(a8m).
+		With(pet.Field.Name.Set("Xabi"), pet.Edge.Owner.SetID(a8m.ID)).
 		SaveX(ctx)
 
 	// Create "Alex" and its pets.
 	alex := client.User.
 		Create().
-		SetAge(37).
-		SetName("Alex").
+		With(user.Field.Age.Set(37), user.Field.Name.Set("Alex")).
 		SaveX(ctx)
 	coco := client.Pet.
 		Create().
-		SetName("Coco").
-		SetOwner(alex).
-		AddFriends(pedro).
+		With(
+			pet.Field.Name.Set("Coco"),
+			pet.Edge.Owner.SetID(alex.ID),
+			pet.Edge.Friends.AddIDs(pedro.ID),
+		).
 		SaveX(ctx)
 
 	fmt.Println("Pets created:", pedro, xabi, coco)
@@ -116,15 +115,18 @@ func Gen(ctx context.Context, client *ent.Client) error {
 }
 
 func Traverse(ctx context.Context, client *ent.Client) error {
-	owner, err := client.Group. // GroupClient.
-					Query().                     // Query builder.
-					Where(group.Name("Github")). // Filter only GitHub group (only 1).
-					QueryAdmin().                // Getting Dan.
-					QueryFriends().              // Getting Dan's friends: [Ariel].
-					QueryPets().                 // Their pets: [Pedro, Xabi].
-					QueryFriends().              // Pedro's friends: [Coco], Xabi's friends: [].
-					QueryOwner().                // Coco's owner: Alex.
-					Only(ctx)                    // Expect only one entity to return in the query.
+	// Filter only GitHub group (only 1).
+	hub := client.Group.
+		Query().
+		Where(group.Field.Name.EQ("Github"))
+	admins := ent.QueryGroupAdminFromQuery(hub)      // Getting Dan.
+	friends := ent.QueryUserFriendsFromQuery(admins) // Getting Dan's friends: [Ariel].
+	pets := ent.QueryUserPetsFromQuery(friends)      // Their pets: [Pedro, Xabi].
+	// Pedro's friends: [Coco], Xabi's friends: [].
+	petFriends := ent.QueryPetFriendsFromQuery(pets)
+	// Coco's owner: Alex.
+	owner, err := ent.QueryPetOwnerFromQuery(petFriends).
+		Only(ctx) // Expect only one entity to return in the query.
 	if err != nil {
 		return fmt.Errorf("failed querying the owner: %w", err)
 	}
@@ -138,13 +140,7 @@ func Traverse(ctx context.Context, client *ent.Client) error {
 func Traverse2(ctx context.Context, client *ent.Client) error {
 	pets, err := client.Pet.
 		Query().
-		Where(
-			pet.HasOwnerWith(
-				user.HasFriendsWith(
-					user.HasManage(),
-				),
-			),
-		).
+		Where(pet.Edge.Owner.HasWith(user.Edge.Friends.HasWith(user.Edge.Manage.Has()))).
 		All(ctx)
 	if err != nil {
 		return fmt.Errorf("failed querying the pets: %w", err)
@@ -163,7 +159,7 @@ func GenTx(ctx context.Context, client *ent.Client) error {
 	}
 	hub, err := tx.Group.
 		Create().
-		SetName("Github").
+		With(group.Field.Name.Set("Github")).
 		Save(ctx)
 	if err != nil {
 		return rollback(tx, fmt.Errorf("failed creating the group: %w", err))
@@ -171,9 +167,7 @@ func GenTx(ctx context.Context, client *ent.Client) error {
 	// Create the admin of the group.
 	dan, err := tx.User.
 		Create().
-		SetAge(29).
-		SetName("Dan").
-		AddManage(hub).
+		With(user.Field.Age.Set(29), user.Field.Name.Set("Dan"), user.Edge.Manage.AddIDs(hub.ID)).
 		Save(ctx)
 	if err != nil {
 		return rollback(tx, err)
@@ -181,10 +175,12 @@ func GenTx(ctx context.Context, client *ent.Client) error {
 	// Create user "Ariel".
 	a8m, err := tx.User.
 		Create().
-		SetAge(30).
-		SetName("Ariel").
-		AddGroups(hub).
-		AddFriends(dan).
+		With(
+			user.Field.Age.Set(30),
+			user.Field.Name.Set("Ariel"),
+			user.Edge.Groups.AddIDs(hub.ID),
+			user.Edge.Friends.AddIDs(dan.ID),
+		).
 		Save(ctx)
 	if err != nil {
 		return rollback(tx, err)

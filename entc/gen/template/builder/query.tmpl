@@ -592,7 +592,15 @@ var {{ lower $.Name }}CreateDescriptor = &entbuilder.CreateDescriptor[Config, {{
 				n.{{ $.ID.StructField }} = x
 			{{- if and $.ID.Type.Numeric (ne $.ID.Type.String "int64") }}
 			case int64:
+				{{- /* A custom Go type decides its own format for a database-generated ID. For
+				string-based types, a conversion compiles but yields a rune, not digits. */}}
+				{{- if $.ID.Type.ValueScanner }}
+				if err := n.{{ $.ID.StructField }}.Scan(x); err != nil {
+					return fmt.Errorf("unexpected {{ $.Name }}.{{ $.ID.StructField }} type: %w", err)
+				}
+				{{- else }}
 				n.{{ $.ID.StructField }} = {{ $.ID.Type }}(x)
+				{{- end }}
 			{{- end }}
 			default:
 				return fmt.Errorf("unexpected {{ $.Name }}.{{ $.ID.StructField }} type: %T", v)

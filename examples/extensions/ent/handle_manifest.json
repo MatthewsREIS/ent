@@ -1,0 +1,19 @@
+{
+	"user": {
+		"fields": {
+			"Location": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/extensions/ent/user",
+		"setters": {
+			"Location": {
+				"kind": "field",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

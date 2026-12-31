@@ -1,0 +1,48 @@
+{
+	"file": {
+		"fields": {
+			"Deleted": true,
+			"Name": true,
+			"ParentID": true
+		},
+		"edges": {
+			"Children": true,
+			"Parent": true
+		},
+		"importPath": "entgo.io/ent/examples/fs/ent/file",
+		"setters": {
+			"Children": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Child"
+			},
+			"Deleted": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"ParentID": {
+				"kind": "edgefield",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

@@ -43,8 +43,9 @@ func TestCountLOC_TopNZero(t *testing.T) {
 }
 
 func TestCountLOC_MissingRoot(t *testing.T) {
-	_, _, _, err := CountLOC("/this/path/does/not/exist", 5)
+	total, _, _, err := CountLOC("/this/path/does/not/exist", 5)
 	require.Error(t, err)
+	require.Zero(t, total)
 }
 
 func mustWrite(t *testing.T, path, body string) {

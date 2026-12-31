@@ -30,7 +30,7 @@ func benchDescriptor() *entbuilder.Descriptor {
 }
 
 func BenchmarkMutationField(b *testing.B) {
-	m := entbuilder.NewMutation[benchEntity](nil, ent.OpUpdate, benchDescriptor())
+	m := entbuilder.NewMutation[benchEntity, int](nil, ent.OpUpdate, benchDescriptor())
 	_ = m.SetField("title", "hello")
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -39,7 +39,7 @@ func BenchmarkMutationField(b *testing.B) {
 }
 
 func BenchmarkMutationSetField(b *testing.B) {
-	m := entbuilder.NewMutation[benchEntity](nil, ent.OpUpdate, benchDescriptor())
+	m := entbuilder.NewMutation[benchEntity, int](nil, ent.OpUpdate, benchDescriptor())
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		_ = m.SetField("title", "hello")

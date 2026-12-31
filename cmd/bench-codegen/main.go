@@ -56,14 +56,13 @@ func main() {
 		}
 	}
 
-	out := io.Writer(os.Stdout)
+	out := io.WriteCloser(os.Stdout)
 	if *outFlag != "-" {
 		f, err := os.Create(*outFlag)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "bench-codegen: open out: %v\n", err)
 			os.Exit(1)
 		}
-		defer f.Close()
 		out = f
 	}
 	enc := json.NewEncoder(out)
@@ -81,6 +80,10 @@ func main() {
 			fmt.Fprintf(os.Stderr, "bench-codegen: encode %s: %v\n", f.Name, err)
 			exitCode = 1
 		}
+	}
+	if err := out.Close(); err != nil {
+		fmt.Fprintf(os.Stderr, "bench-codegen: close out: %v\n", err)
+		exitCode = 1
 	}
 	os.Exit(exitCode)
 }

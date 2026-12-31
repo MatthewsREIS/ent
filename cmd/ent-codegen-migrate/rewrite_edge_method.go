@@ -618,11 +618,9 @@ func entityFromWithFacadeName(name string, descs Descriptors) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	if strings.HasPrefix(rest, "Named") {
-		// WithNamed<Parent><Edge> follows the same return-type rule. Strip
-		// the Named prefix so the parent-prefix scan below works.
-		rest = strings.TrimPrefix(rest, "Named")
-	}
+	// WithNamed<Parent><Edge> follows the same return-type rule. Strip
+	// the Named prefix so the parent-prefix scan below works.
+	rest = strings.TrimPrefix(rest, "Named")
 	// Greedy: try the longest parent prefix first so e.g. "WrikeProject"
 	// doesn't get split as parent="Wrike", edge="Project" if both happen
 	// to exist as entities.

@@ -34,10 +34,11 @@ func LoadRoleUser(ctx context.Context, query *user.UserQuery, nodes []*role.Role
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(role.UserTable)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(role.UserPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(role.UserPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(role.UserPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(role.UserPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(role.UserPrimaryKey[1]))
+		s.Select(joinV.C(role.UserPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -110,7 +111,7 @@ func QueryRoleUser(c *role.RoleClient, _m *role.Role) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, role.UserTable, role.UserPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -137,6 +138,7 @@ func QueryRoleUserFromQuery(q *role.RoleQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, role.UserTable, role.UserPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -197,7 +199,7 @@ func QueryRoleRolesUsers(c *role.RoleClient, _m *role.Role) *roleuser.RoleUserQu
 			sqlgraph.To(roleuser.Table, roleuser.RoleColumn),
 			sqlgraph.Edge(sqlgraph.O2M, true, role.RolesUsersTable, role.RolesUsersColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -224,6 +226,7 @@ func QueryRoleRolesUsersFromQuery(q *role.RoleQuery) *roleuser.RoleUserQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, role.RolesUsersTable, role.RolesUsersColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

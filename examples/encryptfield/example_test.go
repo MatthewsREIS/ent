@@ -39,21 +39,21 @@ func Example_encryptField() {
 	}
 
 	// Create:
-	a8m := client.User.Create().SetName("Ariel").SetNickname("a8m").SaveX(ctx)
+	a8m := client.User.Create().With(user.Field.Name.Set("Ariel"), user.Field.Nickname.Set("a8m")).SaveX(ctx)
 	// Name is returned decrypted, but stored encrypted.
 	fmt.Println(a8m.Name)
 	fmt.Println(client.User.Query().OnlyX(ctx).Name) // Only.
 	fmt.Println("decrypted:", client.User.Query().Select(user.FieldName).StringX(ctx) != a8m.Name)
 
 	// Update one:
-	a8m = client.User.UpdateOne(a8m).SetName("Ariel Ma").SaveX(ctx)
+	a8m = client.User.UpdateOne(a8m).With(user.Field.Name.Set("Ariel Ma")).SaveX(ctx)
 	// Name is returned decrypted, but stored encrypted.
 	fmt.Println(a8m.Name)
 	fmt.Println(client.User.Query().AllX(ctx)[0].Name) // All.
 	fmt.Println("decrypted:", client.User.Query().Select(user.FieldName).StringX(ctx) != a8m.Name)
 
 	// Update:
-	client.User.Update().SetName("Ariel Mashraki").SaveX(ctx)
+	client.User.Update().With(user.Field.Name.Set("Ariel Mashraki")).SaveX(ctx)
 	fmt.Println(client.User.Query().FirstX(ctx).Name) // First.
 	fmt.Println("decrypted:", client.User.Query().Select(user.FieldName).StringX(ctx) != "Ariel Mashraki")
 

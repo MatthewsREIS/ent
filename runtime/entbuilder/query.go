@@ -30,7 +30,7 @@ type QueryState[P ~func(*sql.Selector)] struct {
 	// Sql is the in-progress query selector. nil for fresh queries built
 	// via Client.Entity.Query(); non-nil when the query is being constructed
 	// from another query (e.g., as part of an edge traversal).
-	Sql *sql.Selector
+	Sql *sql.Selector //nolint:stylecheck // generated code sets this field by name
 	// Path is set when the query was constructed from a parent query
 	// (e.g., user.QueryTeams()). When set, Sql is built lazily by calling Path.
 	Path func(context.Context) (*sql.Selector, error)
@@ -108,7 +108,7 @@ type EdgeLoadDescriptor[N, E any, NID, EID comparable] struct {
 	NewEdgeIDScanner func() any
 }
 
-// querierFunc is a function type that implements the querier interface.
+// querierFunc adapts a function to ent.Querier.
 type querierFunc func(context.Context, any) (any, error)
 
 // Query calls the function.
@@ -177,9 +177,6 @@ func LoadEdgeM2M[N, E any, NID, EID comparable](
 	}
 
 	// Build a querier that executes with custom scan/assign to capture join table IDs
-	type querier interface {
-		Query(context.Context, any) (any, error)
-	}
 	qr := querierFunc(func(ctx context.Context, _ any) (any, error) {
 		return sqlAll(ctx, func(_ context.Context, spec *sqlgraph.QuerySpec) {
 			origAssign := spec.Assign

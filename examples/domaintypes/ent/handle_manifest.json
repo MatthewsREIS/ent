@@ -1,0 +1,19 @@
+{
+	"user": {
+		"fields": {
+			"PostalCode": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/domaintypes/ent/user",
+		"setters": {
+			"PostalCode": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

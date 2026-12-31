@@ -80,7 +80,7 @@ func QueryUserPets(c *user.UserClient, _m *user.User) *pet.PetQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.Pet
 		step.Edge.Schema = schemaConfig.Pet
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -106,7 +106,11 @@ func QueryUserPetsFromQuery(q *user.UserQuery) *pet.PetQuery {
 			sqlgraph.To(pet.Table, pet.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, user.PetsTable, user.PetsColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.Pet
+		step.Edge.Schema = schemaConfig.Pet
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -127,10 +131,11 @@ func LoadUserGroups(ctx context.Context, query *group.GroupQuery, nodes []*user.
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(user.GroupsTable)
 		joinT.Schema(query.Config.SchemaConfig().GroupUsers)
-		s.Join(joinT).On(s.C(group.FieldID), joinT.C(user.GroupsPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(user.GroupsPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(group.FieldID), joinV.C(user.GroupsPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(user.GroupsPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(user.GroupsPrimaryKey[1]))
+		s.Select(joinV.C(user.GroupsPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -206,7 +211,7 @@ func QueryUserGroups(c *user.UserClient, _m *user.User) *group.GroupQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.Group
 		step.Edge.Schema = schemaConfig.GroupUsers
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -232,7 +237,11 @@ func QueryUserGroupsFromQuery(q *user.UserQuery) *group.GroupQuery {
 			sqlgraph.To(group.Table, group.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, user.GroupsTable, user.GroupsPrimaryKey...),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.Group
+		step.Edge.Schema = schemaConfig.GroupUsers
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -253,10 +262,11 @@ func LoadUserFriends(ctx context.Context, query *user.UserQuery, nodes []*user.U
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(user.FriendsTable)
 		joinT.Schema(query.Config.SchemaConfig().Friendship)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(user.FriendsPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(user.FriendsPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(user.FriendsPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(user.FriendsPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(user.FriendsPrimaryKey[0]))
+		s.Select(joinV.C(user.FriendsPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -332,7 +342,7 @@ func QueryUserFriends(c *user.UserClient, _m *user.User) *user.UserQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.Friendship
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -358,7 +368,11 @@ func QueryUserFriendsFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, user.FriendsTable, user.FriendsPrimaryKey...),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.Friendship
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -379,10 +393,11 @@ func LoadUserParents(ctx context.Context, query *user.UserQuery, nodes []*user.U
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(user.ParentsTable)
 		joinT.Schema(query.Config.SchemaConfig().UserChildren)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(user.ParentsPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(user.ParentsPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(user.ParentsPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(user.ParentsPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(user.ParentsPrimaryKey[1]))
+		s.Select(joinV.C(user.ParentsPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -458,7 +473,7 @@ func QueryUserParents(c *user.UserClient, _m *user.User) *user.UserQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.UserChildren
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -484,7 +499,11 @@ func QueryUserParentsFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, user.ParentsTable, user.ParentsPrimaryKey...),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.UserChildren
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -505,10 +524,11 @@ func LoadUserChildren(ctx context.Context, query *user.UserQuery, nodes []*user.
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(user.ChildrenTable)
 		joinT.Schema(query.Config.SchemaConfig().Parent)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(user.ChildrenPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(user.ChildrenPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(user.ChildrenPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(user.ChildrenPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(user.ChildrenPrimaryKey[0]))
+		s.Select(joinV.C(user.ChildrenPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -584,7 +604,7 @@ func QueryUserChildren(c *user.UserClient, _m *user.User) *user.UserQuery {
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.Parent
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -610,7 +630,11 @@ func QueryUserChildrenFromQuery(q *user.UserQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, user.ChildrenTable, user.ChildrenPrimaryKey...),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.Parent
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -674,7 +698,7 @@ func QueryUserFriendships(c *user.UserClient, _m *user.User) *friendship.Friends
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.Friendship
 		step.Edge.Schema = schemaConfig.Friendship
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -700,7 +724,11 @@ func QueryUserFriendshipsFromQuery(q *user.UserQuery) *friendship.FriendshipQuer
 			sqlgraph.To(friendship.Table, friendship.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, user.FriendshipsTable, user.FriendshipsColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.Friendship
+		step.Edge.Schema = schemaConfig.Friendship
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -764,7 +792,7 @@ func QueryUserParentHood(c *user.UserClient, _m *user.User) *parent.ParentQuery 
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.Parent
 		step.Edge.Schema = schemaConfig.Parent
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -790,7 +818,11 @@ func QueryUserParentHoodFromQuery(q *user.UserQuery) *parent.ParentQuery {
 			sqlgraph.To(parent.Table, parent.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, user.ParentHoodTable, user.ParentHoodColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.Parent
+		step.Edge.Schema = schemaConfig.Parent
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

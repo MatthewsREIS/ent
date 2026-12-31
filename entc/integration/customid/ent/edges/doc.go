@@ -77,7 +77,7 @@ func QueryDocParent(c *doc.DocClient, _m *doc.Doc) *doc.DocQuery {
 			sqlgraph.To(doc.Table, doc.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, doc.ParentTable, doc.ParentColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -104,6 +104,7 @@ func QueryDocParentFromQuery(q *doc.DocQuery) *doc.DocQuery {
 			sqlgraph.Edge(sqlgraph.M2O, true, doc.ParentTable, doc.ParentColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -164,7 +165,7 @@ func QueryDocChildren(c *doc.DocClient, _m *doc.Doc) *doc.DocQuery {
 			sqlgraph.To(doc.Table, doc.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, false, doc.ChildrenTable, doc.ChildrenColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -191,6 +192,7 @@ func QueryDocChildrenFromQuery(q *doc.DocQuery) *doc.DocQuery {
 			sqlgraph.Edge(sqlgraph.O2M, false, doc.ChildrenTable, doc.ChildrenColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -210,10 +212,11 @@ func LoadDocRelated(ctx context.Context, query *doc.DocQuery, nodes []*doc.Doc) 
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(doc.RelatedTable)
-		s.Join(joinT).On(s.C(doc.FieldID), joinT.C(doc.RelatedPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(doc.RelatedPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(doc.FieldID), joinV.C(doc.RelatedPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(doc.RelatedPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(doc.RelatedPrimaryKey[0]))
+		s.Select(joinV.C(doc.RelatedPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -286,7 +289,7 @@ func QueryDocRelated(c *doc.DocClient, _m *doc.Doc) *doc.DocQuery {
 			sqlgraph.To(doc.Table, doc.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, doc.RelatedTable, doc.RelatedPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -313,6 +316,7 @@ func QueryDocRelatedFromQuery(q *doc.DocQuery) *doc.DocQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, doc.RelatedTable, doc.RelatedPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

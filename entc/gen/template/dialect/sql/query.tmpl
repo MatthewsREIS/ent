@@ -286,7 +286,7 @@ func ({{ $receiver }} *{{ $builder }}) sqlQuery(ctx context.Context) *sql.Select
 	{{- $e := $.Scope.Edge }} {{/* the edge we need to generate the path to. */}}
 	{{- $ident := $.Scope.Ident -}}
 	{{- $receiver := $.Scope.Receiver }}
-	selector := {{ $receiver }}.sqlQuery(ctx)
+	selector := {{ $receiver }}.SQLQuery(ctx)
 	if err := selector.Err(); err != nil {
 		return nil, err
 	}

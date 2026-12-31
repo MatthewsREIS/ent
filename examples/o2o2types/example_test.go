@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"entgo.io/ent/examples/o2o2types/ent"
+	"entgo.io/ent/examples/o2o2types/ent/card"
+	"entgo.io/ent/examples/o2o2types/ent/user"
 
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -39,8 +41,7 @@ func Example_o2o2Types() {
 func Do(ctx context.Context, client *ent.Client) error {
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("Mashraki").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("Mashraki")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
@@ -52,9 +53,11 @@ func Do(ctx context.Context, client *ent.Client) error {
 	}
 	card1, err := client.Card.
 		Create().
-		SetOwner(a8m).
-		SetNumber("1020").
-		SetExpired(expired).
+		With(
+			card.Edge.Owner.SetID(a8m.ID),
+			card.Field.Number.Set("1020"),
+			card.Field.Expired.Set(expired),
+		).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating card: %w", err)
@@ -62,14 +65,14 @@ func Do(ctx context.Context, client *ent.Client) error {
 	fmt.Println("card:", card1)
 	// Only returns the card of the user,
 	// and expects that there's only one.
-	card2, err := a8m.QueryCard().Only(ctx)
+	card2, err := ent.QueryUserCard(client.User, a8m).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("querying card: %w", err)
 	}
 	fmt.Println("card:", card2)
 	// The Card entity is able to query its owner using
 	// its back-reference.
-	owner, err := card2.QueryOwner().Only(ctx)
+	owner, err := ent.QueryCardOwner(client.Card, card2).Only(ctx)
 	if err != nil {
 		return fmt.Errorf("querying owner: %w", err)
 	}

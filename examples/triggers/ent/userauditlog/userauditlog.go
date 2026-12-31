@@ -3,7 +3,7 @@
 package userauditlog
 
 import (
-	"entgo.io/ent/dialect/sql"
+	"entgo.io/ent/runtime/entfield"
 )
 
 const (
@@ -43,29 +43,4 @@ func ValidColumn(column string) bool {
 }
 
 // OrderOption defines the ordering options for the UserAuditLog queries.
-type OrderOption func(*sql.Selector)
-
-// ByID orders the results by the id field.
-func ByID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldID, opts...).ToFunc()
-}
-
-// ByOperationType orders the results by the operation_type field.
-func ByOperationType(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOperationType, opts...).ToFunc()
-}
-
-// ByOperationTime orders the results by the operation_time field.
-func ByOperationTime(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOperationTime, opts...).ToFunc()
-}
-
-// ByOldValue orders the results by the old_value field.
-func ByOldValue(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldOldValue, opts...).ToFunc()
-}
-
-// ByNewValue orders the results by the new_value field.
-func ByNewValue(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldNewValue, opts...).ToFunc()
-}
+type OrderOption = entfield.Order

@@ -39,25 +39,20 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddFriends(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Friends.AddIDs(a8m.ID)).
 		SaveX(ctx)
 
 	// Query friends. Unlike `All`, `AllX` panics if an error occurs.
-	friends := nati.
-		QueryFriends().
+	friends := ent.QueryUserFriends(client.User, nati).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=1, age=30, name=a8m)]
 
-	friends = a8m.
-		QueryFriends().
+	friends = ent.QueryUserFriends(client.User, a8m).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=2, age=28, name=nati)]
@@ -65,7 +60,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Query the graph:
 	friends = client.User.
 		Query().
-		Where(user.HasFriends()).
+		Where(user.Edge.Friends.Has()).
 		AllX(ctx)
 	fmt.Println(friends)
 	// Output: [User(id=1, age=30, name=a8m) User(id=2, age=28, name=nati)]

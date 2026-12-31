@@ -36,10 +36,11 @@ func LoadGroupUsers(ctx context.Context, query *user.UserQuery, nodes []*group.G
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(group.UsersTable)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(group.UsersPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(group.UsersPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(group.UsersPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(group.UsersPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(group.UsersPrimaryKey[1]))
+		s.Select(joinV.C(group.UsersPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -112,7 +113,7 @@ func QueryGroupUsers(c *group.GroupClient, _m *group.Group) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, group.UsersTable, group.UsersPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -139,6 +140,7 @@ func QueryGroupUsersFromQuery(q *group.GroupQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, group.UsersTable, group.UsersPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -158,10 +160,11 @@ func LoadGroupTags(ctx context.Context, query *tag.TagQuery, nodes []*group.Grou
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(group.TagsTable)
-		s.Join(joinT).On(s.C(tag.FieldID), joinT.C(group.TagsPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(group.TagsPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(tag.FieldID), joinV.C(group.TagsPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(group.TagsPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(group.TagsPrimaryKey[1]))
+		s.Select(joinV.C(group.TagsPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -234,7 +237,7 @@ func QueryGroupTags(c *group.GroupClient, _m *group.Group) *tag.TagQuery {
 			sqlgraph.To(tag.Table, tag.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, group.TagsTable, group.TagsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -261,6 +264,7 @@ func QueryGroupTagsFromQuery(q *group.GroupQuery) *tag.TagQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, group.TagsTable, group.TagsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -321,7 +325,7 @@ func QueryGroupJoinedUsers(c *group.GroupClient, _m *group.Group) *usergroup.Use
 			sqlgraph.To(usergroup.Table, usergroup.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, group.JoinedUsersTable, group.JoinedUsersColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -348,6 +352,7 @@ func QueryGroupJoinedUsersFromQuery(q *group.GroupQuery) *usergroup.UserGroupQue
 			sqlgraph.Edge(sqlgraph.O2M, true, group.JoinedUsersTable, group.JoinedUsersColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -408,7 +413,7 @@ func QueryGroupGroupTags(c *group.GroupClient, _m *group.Group) *grouptag.GroupT
 			sqlgraph.To(grouptag.Table, grouptag.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, group.GroupTagsTable, group.GroupTagsColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -435,6 +440,7 @@ func QueryGroupGroupTagsFromQuery(q *group.GroupQuery) *grouptag.GroupTagQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, group.GroupTagsTable, group.GroupTagsColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

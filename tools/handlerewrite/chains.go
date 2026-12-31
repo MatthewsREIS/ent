@@ -1,3 +1,7 @@
+// Copyright 2019-present Facebook Inc. All rights reserved.
+// This source code is licensed under the Apache 2.0 license found
+// in the LICENSE file in the root directory of this source tree.
+
 // -chains mode: a types-aware rewriter that decomposes old generated
 // setter-chain calls (Set<F>, Add<F>, Set<E>ID, ...) on entc Create/Update
 // builders into the F/E handle assignment form, folding consecutive
