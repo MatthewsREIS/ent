@@ -124,38 +124,13 @@ func main() {
 // Each pass is idempotent; the chain is safe to re-run. Order matters
 // because later passes may inspect shapes produced by earlier ones.
 func RewritePackage(pkgPath string, descs Descriptors, genRoot, genPackage string, entRootPaths []string, dryRun bool) error {
-	// Adapt the three rewriters that don't care about the gen package
-	// to the four-arg pass signature. Keeping their public signatures
-	// unchanged keeps the existing per-pass tests stable.
-	edgeMethodPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteEdgeMethodSource(filename, src, d, gp)
-	}
-	mutationPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteMutationSource(filename, src, d, gp)
-	}
+	// These two rewriters don't take the gen package, so adapt them to the
+	// four-arg pass signature.
 	predicatePass := func(filename, src string, d Descriptors, _ string) (string, error) {
 		return RewritePredicateSource(filename, src, d)
 	}
 	typedEdgePass := func(filename, src string, d Descriptors, _ string) (string, error) {
 		return RewriteTypedEdgeAccessorSource(filename, src, d)
-	}
-	collectionMethodPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteCollectionMethodSource(filename, src, d, gp)
-	}
-	hasAllFieldsPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteHasAllFieldsSource(filename, src, d, gp)
-	}
-	edgeFKSetFieldPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteEdgeFKSetFieldSource(filename, src, d, gp)
-	}
-	typedSetterPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteTypedSetterSource(filename, src, d, gp)
-	}
-	addMissingImportsPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteAddMissingImportsSource(filename, src, d, gp)
-	}
-	edgeNameConstantPass := func(filename, src string, d Descriptors, gp string) (string, error) {
-		return RewriteEdgeNameConstantSource(filename, src, d, gp)
 	}
 	passes := []struct {
 		name string
@@ -166,15 +141,15 @@ func RewritePackage(pkgPath string, descs Descriptors, genRoot, genPackage strin
 		// column → edge map. mutation rewrites Set<Field> / <Field>()
 		// shapes — disjoint from this pass — but ordering this first
 		// keeps the new rewrite's "interface-receiver" reasoning isolated.
-		{"edge-fk-setfield", edgeFKSetFieldPass},
+		{"edge-fk-setfield", RewriteEdgeFKSetFieldSource},
 		// typed-setter rewrites the SetDeletedAt typed-setter pattern
 		// that mixin_base.go uses via an interface assertion. Runs early
 		// because it transforms an interface-assertion + call group; later
 		// passes that walk individual call sites are unaffected by it.
-		{"typed-setter", typedSetterPass},
-		{"mutation", mutationPass},
+		{"typed-setter", RewriteTypedSetterSource},
+		{"mutation", RewriteMutationSource},
 		{"predicate", predicatePass},
-		{"edge-method", edgeMethodPass},
+		{"edge-method", RewriteEdgeMethodSource},
 		{"typed-edge-accessor", typedEdgePass},
 		// edge-name-constant runs after the call-shape passes (mutation,
 		// edge-method, typed-edge-accessor) and before the import-cleanup
@@ -182,18 +157,18 @@ func RewritePackage(pkgPath string, descs Descriptors, genRoot, genPackage strin
 		// (AddEdgeIDs, RemoveEdgeIDs, SetEdgeID, ClearEdge, EdgeID, EdgeIDs,
 		// RemovedEdgeIDs, EdgeCleared, ResetEdge) into typed per-entity
 		// constants (<entity>.Edge<X>), emitting per-entity imports as needed.
-		{"edge-name-constant", edgeNameConstantPass},
-		{"collection-method", collectionMethodPass},
+		{"edge-name-constant", RewriteEdgeNameConstantSource},
+		{"collection-method", RewriteCollectionMethodSource},
 		// has-all-fields rewrites q.HasAllFields(fields...) →
 		// gen.<Entity>HasAllFields(q, fields...). Sibling of collection-method
 		// (same Query-receiver pattern) but emits a Query-less facade name —
 		// gqlgen's collection template predates the Query-infix convention.
-		{"has-all-fields", hasAllFieldsPass},
+		{"has-all-fields", RewriteHasAllFieldsSource},
 		// add-missing-imports runs last among the Descriptors-driven passes
 		// so it sees every type-arg emitted by earlier passes
 		// (GetField[time.Time], EdgeIDAs[uuid.UUID]) and adds the matching
 		// import when missing.
-		{"add-missing-imports", addMissingImportsPass},
+		{"add-missing-imports", RewriteAddMissingImportsSource},
 	}
 	// fix-imports runs after every Descriptors-driven pass when the caller
 	// has scoped it with one or more --ent-root-paths prefixes. It rebinds

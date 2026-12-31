@@ -1,0 +1,56 @@
+{
+	"city": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {
+			"Streets": true
+		},
+		"importPath": "entgo.io/ent/examples/edgeindex/ent/city",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Streets": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Street"
+			}
+		}
+	},
+	"street": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {
+			"City": true
+		},
+		"importPath": "entgo.io/ent/examples/edgeindex/ent/street",
+		"setters": {
+			"City": {
+				"kind": "edge",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": true,
+				"methodBase": ""
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

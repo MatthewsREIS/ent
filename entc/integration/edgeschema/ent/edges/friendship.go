@@ -72,7 +72,7 @@ func QueryFriendshipUser(c *friendship.FriendshipClient, _m *friendship.Friendsh
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, friendship.UserTable, friendship.UserColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -99,6 +99,7 @@ func QueryFriendshipUserFromQuery(q *friendship.FriendshipQuery) *user.UserQuery
 			sqlgraph.Edge(sqlgraph.M2O, false, friendship.UserTable, friendship.UserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -159,7 +160,7 @@ func QueryFriendshipFriend(c *friendship.FriendshipClient, _m *friendship.Friend
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, friendship.FriendTable, friendship.FriendColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -186,6 +187,7 @@ func QueryFriendshipFriendFromQuery(q *friendship.FriendshipQuery) *user.UserQue
 			sqlgraph.Edge(sqlgraph.M2O, false, friendship.FriendTable, friendship.FriendColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

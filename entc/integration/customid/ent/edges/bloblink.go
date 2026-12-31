@@ -65,8 +65,10 @@ func WithBlobLinkBlob(q *bloblink.BlobLinkQuery, opts ...func(*blob.BlobQuery)) 
 
 // QueryBlobLinkBlob returns a blob.BlobQuery for the "blob" edge of a given bloblink.BlobLink.
 func QueryBlobLinkBlob(c *bloblink.BlobLinkClient, _m *bloblink.BlobLink) *blob.BlobQuery {
-	query := blob.NewBlobClient(c.Config).Query()
-	return query
+	return QueryBlobLinkBlobFromQuery(c.Query().Where(
+		bloblink.Field.BlobID.EQ(_m.BlobID),
+		bloblink.Field.LinkID.EQ(_m.LinkID),
+	))
 }
 
 // QueryBlobLinkBlobFromQuery returns a blob.BlobQuery that traverses the "blob" edge
@@ -89,6 +91,7 @@ func QueryBlobLinkBlobFromQuery(q *bloblink.BlobLinkQuery) *blob.BlobQuery {
 			sqlgraph.Edge(sqlgraph.M2O, false, bloblink.BlobTable, bloblink.BlobColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -141,8 +144,10 @@ func WithBlobLinkLink(q *bloblink.BlobLinkQuery, opts ...func(*blob.BlobQuery)) 
 
 // QueryBlobLinkLink returns a blob.BlobQuery for the "link" edge of a given bloblink.BlobLink.
 func QueryBlobLinkLink(c *bloblink.BlobLinkClient, _m *bloblink.BlobLink) *blob.BlobQuery {
-	query := blob.NewBlobClient(c.Config).Query()
-	return query
+	return QueryBlobLinkLinkFromQuery(c.Query().Where(
+		bloblink.Field.BlobID.EQ(_m.BlobID),
+		bloblink.Field.LinkID.EQ(_m.LinkID),
+	))
 }
 
 // QueryBlobLinkLinkFromQuery returns a blob.BlobQuery that traverses the "link" edge
@@ -165,6 +170,7 @@ func QueryBlobLinkLinkFromQuery(q *bloblink.BlobLinkQuery) *blob.BlobQuery {
 			sqlgraph.Edge(sqlgraph.M2O, false, bloblink.LinkTable, bloblink.LinkColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

@@ -9,9 +9,11 @@ import (
 
 	"entgo.io/ent/entql"
 	"entgo.io/ent/examples/privacytenant/ent"
+	"entgo.io/ent/examples/privacytenant/ent/group"
 	"entgo.io/ent/examples/privacytenant/ent/privacy"
 	"entgo.io/ent/examples/privacytenant/ent/user"
 	"entgo.io/ent/examples/privacytenant/viewer"
+	"entgo.io/ent/runtime/entbuilder"
 )
 
 // DenyIfNoViewer is a rule that returns deny decision if the viewer is missing in the context.
@@ -66,18 +68,22 @@ func FilterTenantRule() privacy.QueryMutationRule {
 // decision if the operation tries to add users to groups that are not in the same tenant.
 func DenyMismatchedTenants() privacy.MutationRule {
 	return privacy.GroupMutationRuleFunc(func(ctx context.Context, m *ent.GroupMutation) error {
-		tid, exists := m.TenantID()
+		tid, exists := entbuilder.EdgeIDAs[int](m, group.EdgeTenant)
 		if !exists {
 			return privacy.Denyf("missing tenant information in mutation")
 		}
-		users := m.UsersIDs()
+		users := entbuilder.EdgeIDsAs[int](m, group.EdgeUsers)
 		// If there are no users in the mutation, skip this rule-check.
 		if len(users) == 0 {
 			return privacy.Skip
 		}
 		// Query the tenant-ids of all attached users. Expect all users to be connected to the same tenant
 		// as the group. Note, we use privacy.DecisionContext to skip the FilterTenantRule defined above.
-		ids, err := m.Client().User.Query().Where(user.IDIn(users...)).Select(user.FieldTenantID).Ints(privacy.DecisionContext(ctx, privacy.Allow))
+		ids, err := ent.NewUserClient(*m.Config.(*ent.Config)).
+			Query().
+			Where(user.Field.ID.In(users...)).
+			Select(user.FieldTenantID).
+			Ints(privacy.DecisionContext(ctx, privacy.Allow))
 		if err != nil {
 			return privacy.Denyf("querying the tenant-ids %v", err)
 		}

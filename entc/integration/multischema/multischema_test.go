@@ -104,11 +104,10 @@ func TestMySQL(t *testing.T) {
 	require.Equal(t, "a8m", names[0].User)
 	require.Equal(t, "Pedro", names[0].Pet)
 
-	id := client.Group.Query().
+	group1 := client.Group.Query().
 		Where(group.Edge.Users.HasWith(user.Field.ID.EQ(a8m.ID))).
-		Limit(1).
-		QueryUsers().
-		QueryPets().
+		Limit(1)
+	id := ent.QueryUserPetsFromQuery(ent.QueryGroupUsersFromQuery(group1)).
 		OnlyIDX(ctx)
 	require.Equal(t, pedro.ID, id)
 
@@ -120,21 +119,25 @@ func TestMySQL(t *testing.T) {
 		SaveX(ctx)
 	require.Equal(t, 1, affected)
 
-	exist := client.Group.QueryUsers(groups[0]).ExistX(ctx)
+	exist := ent.QueryGroupUsers(client.Group, groups[0]).ExistX(ctx)
 	require.False(t, exist)
-	exist = client.Group.QueryUsers(groups[1]).ExistX(ctx)
+	exist = ent.QueryGroupUsers(client.Group, groups[1]).ExistX(ctx)
 	require.True(t, exist)
-	exist = client.Pet.QueryOwner(pedro).ExistX(ctx)
+	exist = ent.QueryPetOwner(client.Pet, pedro).ExistX(ctx)
 	require.True(t, exist)
 	pedro = client.Pet.UpdateOne(pedro).With(pet.Edge.Owner.Clear()).SaveX(ctx)
-	exist = client.Pet.QueryOwner(pedro).ExistX(ctx)
+	exist = ent.QueryPetOwner(client.Pet, pedro).ExistX(ctx)
 	require.False(t, exist)
 
 	require.Equal(t, client.User.Query().CountX(ctx), len(client.User.Query().AllX(ctx)))
 	require.Equal(t, client.Pet.Query().CountX(ctx), len(client.Pet.Query().AllX(ctx)))
 
 	nat := client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Friends.AddIDs(a8m.ID)).SaveX(ctx)
-	users := client.User.Query().WithFriends().WithFriendships().WithGroups().Order(ent.Asc(user.FieldName)).AllX(ctx)
+	query := client.User.Query().Order(ent.Asc(user.FieldName))
+	ent.WithUserFriends(query)
+	ent.WithUserFriendships(query)
+	ent.WithUserGroups(query)
+	users := query.AllX(ctx)
 	require.Len(t, users, 2)
 	require.Equal(t, users[0].Name, a8m.Name)
 	require.Equal(t, users[1].Name, nat.Name)
@@ -150,9 +153,9 @@ func TestMySQL(t *testing.T) {
 	jo := client.User.Create().With(user.Field.Name.Set("be"), user.Edge.Parents.AddIDs(a8m.ID, nat.ID)).SaveX(ctx)
 
 	require.Equal(t, 3, client.User.Query().Where(user.Edge.Parents.Has()).CountX(ctx))
-	require.Equal(t, 3, client.User.QueryChildren(a8m).CountX(ctx))
+	require.Equal(t, 3, ent.QueryUserChildren(client.User, a8m).CountX(ctx))
 
-	sib := client.User.QueryParents(ta).QueryChildren().Where(user.Field.Name.NEQ(ta.Name)).AllX(ctx)
+	sib := ent.QueryUserChildrenFromQuery(ent.QueryUserParents(client.User, ta)).Where(user.Field.Name.NEQ(ta.Name)).AllX(ctx)
 	require.Len(t, sib, 2)
 	require.True(t, slices.ContainsFunc(sib, func(u *ent.User) bool { return u.Name == el.Name }))
 	require.True(t, slices.ContainsFunc(sib, func(u *ent.User) bool { return u.Name == jo.Name }))
@@ -221,11 +224,10 @@ func TestVersionedMigration(t *testing.T) {
 	require.Equal(t, "a8m", names[0].User)
 	require.Equal(t, "Pedro", names[0].Pet)
 
-	id := client.Group.Query().
+	group1 := client.Group.Query().
 		Where(vgroup.Edge.Users.HasWith(vuser.Field.ID.EQ(a8m.ID))).
-		Limit(1).
-		QueryUsers().
-		QueryPets().
+		Limit(1)
+	id := versioned.QueryUserPetsFromQuery(versioned.QueryGroupUsersFromQuery(group1)).
 		OnlyIDX(ctx)
 	require.Equal(t, pedro.ID, id)
 
@@ -237,21 +239,25 @@ func TestVersionedMigration(t *testing.T) {
 		SaveX(ctx)
 	require.Equal(t, 1, affected)
 
-	exist := client.Group.QueryUsers(groups[0]).ExistX(ctx)
+	exist := versioned.QueryGroupUsers(client.Group, groups[0]).ExistX(ctx)
 	require.False(t, exist)
-	exist = client.Group.QueryUsers(groups[1]).ExistX(ctx)
+	exist = versioned.QueryGroupUsers(client.Group, groups[1]).ExistX(ctx)
 	require.True(t, exist)
-	exist = client.Pet.QueryOwner(pedro).ExistX(ctx)
+	exist = versioned.QueryPetOwner(client.Pet, pedro).ExistX(ctx)
 	require.True(t, exist)
 	pedro = client.Pet.UpdateOne(pedro).With(pet.Edge.Owner.Clear()).SaveX(ctx)
-	exist = client.Pet.QueryOwner(pedro).ExistX(ctx)
+	exist = versioned.QueryPetOwner(client.Pet, pedro).ExistX(ctx)
 	require.False(t, exist)
 
 	require.Equal(t, client.User.Query().CountX(ctx), len(client.User.Query().AllX(ctx)))
 	require.Equal(t, client.Pet.Query().CountX(ctx), len(client.Pet.Query().AllX(ctx)))
 
 	nat := client.User.Create().With(user.Field.Name.Set("nati"), user.Edge.Friends.AddIDs(a8m.ID)).SaveX(ctx)
-	users := client.User.Query().WithFriends().WithFriendships().WithGroups().Order(ent.Asc(user.FieldName)).AllX(ctx)
+	query := client.User.Query().Order(ent.Asc(user.FieldName))
+	versioned.WithUserFriends(query)
+	versioned.WithUserFriendships(query)
+	versioned.WithUserGroups(query)
+	users := query.AllX(ctx)
 	require.Len(t, users, 2)
 	require.Equal(t, users[0].Name, a8m.Name)
 	require.Equal(t, users[1].Name, nat.Name)

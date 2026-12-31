@@ -74,7 +74,7 @@ func QueryRentalUser(c *rental.RentalClient, _m *rental.Rental) *user.UserQuery 
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, rental.UserTable, rental.UserColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -101,6 +101,7 @@ func QueryRentalUserFromQuery(q *rental.RentalQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2O, true, rental.UserTable, rental.UserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -161,7 +162,7 @@ func QueryRentalCar(c *rental.RentalClient, _m *rental.Rental) *car.CarQuery {
 			sqlgraph.To(car.Table, car.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, rental.CarTable, rental.CarColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -188,6 +189,7 @@ func QueryRentalCarFromQuery(q *rental.RentalQuery) *car.CarQuery {
 			sqlgraph.Edge(sqlgraph.M2O, true, rental.CarTable, rental.CarColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

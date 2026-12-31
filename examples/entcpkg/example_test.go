@@ -31,8 +31,9 @@ func Example_entcPkg() {
 	// An example for using the injected dependencies in the generated builders.
 	client.User.Use(func(next ent.Mutator) ent.Mutator {
 		return hook.UserFunc(func(ctx context.Context, m *ent.UserMutation) (ent.Value, error) {
-			_ = m.HTTPClient
-			_ = m.Writer
+			cfg := m.Config.(*ent.Config)
+			_ = cfg.HTTPClient
+			_ = cfg.Writer
 			return next.Mutate(ctx, m)
 		})
 	})

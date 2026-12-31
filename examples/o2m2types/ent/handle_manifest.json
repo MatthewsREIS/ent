@@ -1,0 +1,65 @@
+{
+	"pet": {
+		"fields": {
+			"Name": true
+		},
+		"edges": {
+			"Owner": true
+		},
+		"importPath": "entgo.io/ent/examples/o2m2types/ent/pet",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Owner": {
+				"kind": "edge",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": true,
+				"methodBase": ""
+			}
+		}
+	},
+	"user": {
+		"fields": {
+			"Age": true,
+			"Name": true
+		},
+		"edges": {
+			"Pets": true
+		},
+		"importPath": "entgo.io/ent/examples/o2m2types/ent/user",
+		"setters": {
+			"Age": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Pets": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Pet"
+			}
+		}
+	}
+}

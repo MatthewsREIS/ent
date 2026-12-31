@@ -34,10 +34,11 @@ func LoadProcessFiles(ctx context.Context, query *file.FileQuery, nodes []*proce
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(process.FilesTable)
-		s.Join(joinT).On(s.C(file.FieldID), joinT.C(process.FilesPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(process.FilesPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(file.FieldID), joinV.C(process.FilesPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(process.FilesPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(process.FilesPrimaryKey[0]))
+		s.Select(joinV.C(process.FilesPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -110,7 +111,7 @@ func QueryProcessFiles(c *process.ProcessClient, _m *process.Process) *file.File
 			sqlgraph.To(file.Table, file.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, process.FilesTable, process.FilesPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -137,6 +138,7 @@ func QueryProcessFilesFromQuery(q *process.ProcessQuery) *file.FileQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, process.FilesTable, process.FilesPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -197,7 +199,7 @@ func QueryProcessAttachedFiles(c *process.ProcessClient, _m *process.Process) *a
 			sqlgraph.To(attachedfile.Table, attachedfile.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, process.AttachedFilesTable, process.AttachedFilesColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -224,6 +226,7 @@ func QueryProcessAttachedFilesFromQuery(q *process.ProcessQuery) *attachedfile.A
 			sqlgraph.Edge(sqlgraph.O2M, true, process.AttachedFilesTable, process.AttachedFilesColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

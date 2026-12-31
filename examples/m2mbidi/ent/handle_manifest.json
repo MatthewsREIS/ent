@@ -1,0 +1,38 @@
+{
+	"user": {
+		"fields": {
+			"Age": true,
+			"Name": true
+		},
+		"edges": {
+			"Friends": true
+		},
+		"importPath": "entgo.io/ent/examples/m2mbidi/ent/user",
+		"setters": {
+			"Age": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": true,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Friends": {
+				"kind": "edge",
+				"nillable": false,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": "Friend"
+			},
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

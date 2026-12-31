@@ -65,8 +65,10 @@ func WithTweetLikeTweet(q *tweetlike.TweetLikeQuery, opts ...func(*tweet.TweetQu
 
 // QueryTweetLikeTweet returns a tweet.TweetQuery for the "tweet" edge of a given tweetlike.TweetLike.
 func QueryTweetLikeTweet(c *tweetlike.TweetLikeClient, _m *tweetlike.TweetLike) *tweet.TweetQuery {
-	query := tweet.NewTweetClient(c.Config).Query()
-	return query
+	return QueryTweetLikeTweetFromQuery(c.Query().Where(
+		tweetlike.Field.UserID.EQ(_m.UserID),
+		tweetlike.Field.TweetID.EQ(_m.TweetID),
+	))
 }
 
 // QueryTweetLikeTweetFromQuery returns a tweet.TweetQuery that traverses the "tweet" edge
@@ -89,6 +91,7 @@ func QueryTweetLikeTweetFromQuery(q *tweetlike.TweetLikeQuery) *tweet.TweetQuery
 			sqlgraph.Edge(sqlgraph.M2O, false, tweetlike.TweetTable, tweetlike.TweetColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -141,8 +144,10 @@ func WithTweetLikeUser(q *tweetlike.TweetLikeQuery, opts ...func(*user.UserQuery
 
 // QueryTweetLikeUser returns a user.UserQuery for the "user" edge of a given tweetlike.TweetLike.
 func QueryTweetLikeUser(c *tweetlike.TweetLikeClient, _m *tweetlike.TweetLike) *user.UserQuery {
-	query := user.NewUserClient(c.Config).Query()
-	return query
+	return QueryTweetLikeUserFromQuery(c.Query().Where(
+		tweetlike.Field.UserID.EQ(_m.UserID),
+		tweetlike.Field.TweetID.EQ(_m.TweetID),
+	))
 }
 
 // QueryTweetLikeUserFromQuery returns a user.UserQuery that traverses the "user" edge
@@ -165,6 +170,7 @@ func QueryTweetLikeUserFromQuery(q *tweetlike.TweetLikeQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2O, false, tweetlike.UserTable, tweetlike.UserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

@@ -1,3 +1,7 @@
+// Copyright 2019-present Facebook Inc. All rights reserved.
+// This source code is licensed under the Apache 2.0 license found
+// in the LICENSE file in the root directory of this source tree.
+
 // Command handlerewrite mechanically rewrites generated-predicate/order call
 // sites (e.g. escrow.NameEQ, escrow.HasParcelsWith, escrow.ByStatus) to the
 // F/E handle form (escrow.F.Name.EQ, escrow.E.Parcels.HasWith,

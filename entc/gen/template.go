@@ -49,14 +49,12 @@ var (
 	Templates = []TypeTemplate{
 		{
 			Name: "internal/model",
-			Cond: notView,
 			Format: func(t *Type) string {
 				return fmt.Sprintf("internal/%s_model.go", t.PackageDir())
 			},
 		},
 		{
 			Name: "internal/mutation",
-			Cond: notView,
 			Format: func(t *Type) string {
 				return fmt.Sprintf("internal/%s_mutation.go", t.PackageDir())
 			},

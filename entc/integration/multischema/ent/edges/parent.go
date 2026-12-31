@@ -75,7 +75,7 @@ func QueryParentChild(c *parent.ParentClient, _m *parent.Parent) *user.UserQuery
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.Parent
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -101,7 +101,11 @@ func QueryParentChildFromQuery(q *parent.ParentQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, parent.ChildTable, parent.ChildColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.Parent
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -165,7 +169,7 @@ func QueryParentParent(c *parent.ParentClient, _m *parent.Parent) *user.UserQuer
 		schemaConfig := _m.Config.SchemaConfig()
 		step.To.Schema = schemaConfig.User
 		step.Edge.Schema = schemaConfig.Parent
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -191,7 +195,11 @@ func QueryParentParentFromQuery(q *parent.ParentQuery) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, false, parent.ParentTable, parent.ParentColumn),
 		)
+		schemaConfig := q.Config.SchemaConfig()
+		step.To.Schema = schemaConfig.User
+		step.Edge.Schema = schemaConfig.Parent
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

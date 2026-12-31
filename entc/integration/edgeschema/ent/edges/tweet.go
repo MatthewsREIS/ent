@@ -37,10 +37,11 @@ func LoadTweetLikedUsers(ctx context.Context, query *user.UserQuery, nodes []*tw
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(tweet.LikedUsersTable)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(tweet.LikedUsersPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(tweet.LikedUsersPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(tweet.LikedUsersPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(tweet.LikedUsersPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(tweet.LikedUsersPrimaryKey[1]))
+		s.Select(joinV.C(tweet.LikedUsersPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -113,7 +114,7 @@ func QueryTweetLikedUsers(c *tweet.TweetClient, _m *tweet.Tweet) *user.UserQuery
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.LikedUsersTable, tweet.LikedUsersPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -140,6 +141,7 @@ func QueryTweetLikedUsersFromQuery(q *tweet.TweetQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.LikedUsersTable, tweet.LikedUsersPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -159,10 +161,11 @@ func LoadTweetUser(ctx context.Context, query *user.UserQuery, nodes []*tweet.Tw
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(tweet.UserTable)
-		s.Join(joinT).On(s.C(user.FieldID), joinT.C(tweet.UserPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(tweet.UserPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(user.FieldID), joinV.C(tweet.UserPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(tweet.UserPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(tweet.UserPrimaryKey[1]))
+		s.Select(joinV.C(tweet.UserPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -235,7 +238,7 @@ func QueryTweetUser(c *tweet.TweetClient, _m *tweet.Tweet) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.UserTable, tweet.UserPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -262,6 +265,7 @@ func QueryTweetUserFromQuery(q *tweet.TweetQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.UserTable, tweet.UserPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -281,10 +285,11 @@ func LoadTweetTags(ctx context.Context, query *tag.TagQuery, nodes []*tweet.Twee
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(tweet.TagsTable)
-		s.Join(joinT).On(s.C(tag.FieldID), joinT.C(tweet.TagsPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(tweet.TagsPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(tag.FieldID), joinV.C(tweet.TagsPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(tweet.TagsPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(tweet.TagsPrimaryKey[1]))
+		s.Select(joinV.C(tweet.TagsPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -357,7 +362,7 @@ func QueryTweetTags(c *tweet.TweetClient, _m *tweet.Tweet) *tag.TagQuery {
 			sqlgraph.To(tag.Table, tag.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.TagsTable, tweet.TagsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -384,6 +389,7 @@ func QueryTweetTagsFromQuery(q *tweet.TweetQuery) *tag.TagQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, tweet.TagsTable, tweet.TagsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -444,7 +450,7 @@ func QueryTweetLikes(c *tweet.TweetClient, _m *tweet.Tweet) *tweetlike.TweetLike
 			sqlgraph.To(tweetlike.Table, tweetlike.TweetColumn),
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.LikesTable, tweet.LikesColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -471,6 +477,7 @@ func QueryTweetLikesFromQuery(q *tweet.TweetQuery) *tweetlike.TweetLikeQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.LikesTable, tweet.LikesColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -531,7 +538,7 @@ func QueryTweetTweetUser(c *tweet.TweetClient, _m *tweet.Tweet) *usertweet.UserT
 			sqlgraph.To(usertweet.Table, usertweet.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.TweetUserTable, tweet.TweetUserColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -558,6 +565,7 @@ func QueryTweetTweetUserFromQuery(q *tweet.TweetQuery) *usertweet.UserTweetQuery
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.TweetUserTable, tweet.TweetUserColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -618,7 +626,7 @@ func QueryTweetTweetTags(c *tweet.TweetClient, _m *tweet.Tweet) *tweettag.TweetT
 			sqlgraph.To(tweettag.Table, tweettag.FieldID),
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.TweetTagsTable, tweet.TweetTagsColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -645,6 +653,7 @@ func QueryTweetTweetTagsFromQuery(q *tweet.TweetQuery) *tweettag.TweetTagQuery {
 			sqlgraph.Edge(sqlgraph.O2M, true, tweet.TweetTagsTable, tweet.TweetTagsColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

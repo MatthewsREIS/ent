@@ -457,6 +457,7 @@ func (_q *FileQuery) sqlQuery(ctx context.Context) *sql.Selector {
 		selector = _q.Sql
 		selector.Select(selector.Columns(columns...)...)
 	}
+	selector.WithContext(ctx)
 	if _q.Ctx.Unique != nil && *_q.Ctx.Unique {
 		selector.Distinct()
 	}

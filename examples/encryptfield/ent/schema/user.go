@@ -15,6 +15,7 @@ import (
 	gen "entgo.io/ent/examples/encryptfield/ent"
 	"entgo.io/ent/examples/encryptfield/ent/hook"
 	"entgo.io/ent/examples/encryptfield/ent/intercept"
+	"entgo.io/ent/runtime/entbuilder"
 	"entgo.io/ent/schema/field"
 )
 
@@ -40,22 +41,25 @@ func (User) Hooks() []ent.Hook {
 		hook.If(
 			func(next ent.Mutator) ent.Mutator {
 				return hook.UserFunc(func(ctx context.Context, m *gen.UserMutation) (gen.Value, error) {
-					v, ok := m.Name()
+					v, ok := entbuilder.GetField[string](m, "name")
 					if !ok || v == "" {
 						return nil, errors.New("unexpected 'name' value")
 					}
-					c, err := m.SecretsKeeper.Encrypt(ctx, []byte(v))
+					keeper := m.Config.(*gen.Config).SecretsKeeper
+					c, err := keeper.Encrypt(ctx, []byte(v))
 					if err != nil {
 						return nil, err
 					}
-					m.SetName(hex.EncodeToString(c))
+					if err := m.SetField("name", hex.EncodeToString(c)); err != nil {
+						return nil, err
+					}
 					u, err := next.Mutate(ctx, m)
 					if err != nil {
 						return nil, err
 					}
 					if u, ok := u.(*gen.User); ok {
 						// Another option, is to assign `u.Name = v` here.
-						err = decrypt(ctx, m.SecretsKeeper, u)
+						err = decrypt(ctx, keeper, u)
 					}
 					return u, err
 				})

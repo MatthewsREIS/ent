@@ -14,6 +14,7 @@ import (
 
 	genent "entgo.io/ent/entc/integration/codegen_isolation/ent"
 	"entgo.io/ent/entc/integration/codegen_isolation/ent/hook"
+	"entgo.io/ent/runtime/entbuilder"
 )
 
 // UserCreateHook references generated hook.UserFunc and *genent.UserMutation,
@@ -32,7 +33,7 @@ import (
 func UserCreateHook() ent.Hook {
 	return func(next ent.Mutator) ent.Mutator {
 		return hook.UserFunc(func(ctx context.Context, m *genent.UserMutation) (ent.Value, error) {
-			if name, ok := m.Name(); ok && name == "" {
+			if name, ok := entbuilder.GetField[string](m, "name"); ok && name == "" {
 				return nil, fmt.Errorf("name is required")
 			}
 			return next.Mutate(ctx, m)

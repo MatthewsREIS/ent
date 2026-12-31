@@ -43,39 +43,36 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Save`, `SaveX` panics if an error occurs.
 	a8m := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		SaveX(ctx)
 	nati := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		AddFollowers(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Followers.AddIDs(a8m.ID)).
 		SaveX(ctx)
 
 	// Query following/followers:
 
-	flw := a8m.QueryFollowing().AllX(ctx)
+	flw := ent.QueryUserFollowing(client.User, a8m).AllX(ctx)
 	fmt.Println(flw)
 	// Output: [User(id=2, age=28, name=nati)]
 
-	flr := a8m.QueryFollowers().AllX(ctx)
+	flr := ent.QueryUserFollowers(client.User, a8m).AllX(ctx)
 	fmt.Println(flr)
 	// Output: []
 
-	flw = nati.QueryFollowing().AllX(ctx)
+	flw = ent.QueryUserFollowing(client.User, nati).AllX(ctx)
 	fmt.Println(flw)
 	// Output: []
 
-	flr = nati.QueryFollowers().AllX(ctx)
+	flr = ent.QueryUserFollowers(client.User, nati).AllX(ctx)
 	fmt.Println(flr)
 	// Output: [User(id=1, age=30, name=a8m)]
 
 	// Traverse the graph:
 
-	ages := nati.
-		QueryFollowers().       // [a8m]
-		QueryFollowing().       // [nati]
+	followers := ent.QueryUserFollowers(client.User, nati)  // [a8m]
+	following := ent.QueryUserFollowingFromQuery(followers) // [nati]
+	ages := following.
 		GroupBy(user.FieldAge). // [28]
 		IntsX(ctx)
 	fmt.Println(ages)
@@ -83,7 +80,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 
 	names := client.User.
 		Query().
-		Where(user.Not(user.HasFollowers())).
+		Where(user.Not(user.Edge.Followers.Has())).
 		GroupBy(user.FieldName).
 		StringsX(ctx)
 	fmt.Println(names)

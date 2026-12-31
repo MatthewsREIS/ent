@@ -32,10 +32,11 @@ func LoadFileProcesses(ctx context.Context, query *process.ProcessQuery, nodes [
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(file.ProcessesTable)
-		s.Join(joinT).On(s.C(process.FieldID), joinT.C(file.ProcessesPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(file.ProcessesPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(process.FieldID), joinV.C(file.ProcessesPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(file.ProcessesPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(file.ProcessesPrimaryKey[1]))
+		s.Select(joinV.C(file.ProcessesPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -108,7 +109,7 @@ func QueryFileProcesses(c *file.FileClient, _m *file.File) *process.ProcessQuery
 			sqlgraph.To(process.Table, process.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, file.ProcessesTable, file.ProcessesPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -135,6 +136,7 @@ func QueryFileProcessesFromQuery(q *file.FileQuery) *process.ProcessQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, file.ProcessesTable, file.ProcessesPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

@@ -24,9 +24,9 @@ type IncrementStarts map[string]int
 func IncrementStartAnnotation(g *Graph) error {
 	// To ensure we keep the existing type ranges, load the current global id sequence, if there is any.
 	var (
-		r        = make(IncrementStarts)
-		path     = IncrementStartsFilePath(g.Target)
-		buf, err = os.ReadFile(path)
+		r      = make(IncrementStarts)
+		path   = IncrementStartsFilePath(g.Target)
+		_, err = os.Stat(path)
 	)
 	switch {
 	case os.IsNotExist(err): // first time generation
@@ -36,7 +36,7 @@ func IncrementStartAnnotation(g *Graph) error {
 		if err = ResolveIncrementStartsConflict(g.Target); err != nil {
 			return err
 		}
-		buf, err = os.ReadFile(path)
+		buf, err := os.ReadFile(path)
 		if err != nil {
 			return err
 		}

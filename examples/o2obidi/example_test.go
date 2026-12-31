@@ -39,17 +39,14 @@ func Example_o2oBidi() {
 func Do(ctx context.Context, client *ent.Client) error {
 	a8m, err := client.User.
 		Create().
-		SetAge(30).
-		SetName("a8m").
+		With(user.Field.Age.Set(30), user.Field.Name.Set("a8m")).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
 	}
 	nati, err := client.User.
 		Create().
-		SetAge(28).
-		SetName("nati").
-		SetSpouse(a8m).
+		With(user.Field.Age.Set(28), user.Field.Name.Set("nati"), user.Edge.Spouse.SetID(a8m.ID)).
 		Save(ctx)
 	if err != nil {
 		return fmt.Errorf("creating user: %w", err)
@@ -57,11 +54,11 @@ func Do(ctx context.Context, client *ent.Client) error {
 
 	// Query the spouse edge.
 	// Unlike `Only`, `OnlyX` panics if an error occurs.
-	spouse := nati.QuerySpouse().OnlyX(ctx)
+	spouse := ent.QueryUserSpouse(client.User, nati).OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: a8m
 
-	spouse = a8m.QuerySpouse().OnlyX(ctx)
+	spouse = ent.QueryUserSpouse(client.User, a8m).OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: nati
 
@@ -69,7 +66,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Unlike `Count`, `CountX` panics if an error occurs.
 	count := client.User.
 		Query().
-		Where(user.HasSpouse()).
+		Where(user.Edge.Spouse.Has()).
 		CountX(ctx)
 	fmt.Println(count)
 	// Output: 2
@@ -77,7 +74,7 @@ func Do(ctx context.Context, client *ent.Client) error {
 	// Get the user, that has a spouse with name="a8m".
 	spouse = client.User.
 		Query().
-		Where(user.HasSpouseWith(user.Name("a8m"))).
+		Where(user.Edge.Spouse.HasWith(user.Field.Name.EQ("a8m"))).
 		OnlyX(ctx)
 	fmt.Println(spouse.Name)
 	// Output: nati

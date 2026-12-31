@@ -1,0 +1,28 @@
+{
+	"user": {
+		"fields": {
+			"Name": true,
+			"Nickname": true
+		},
+		"edges": {},
+		"importPath": "entgo.io/ent/examples/encryptfield/ent/user",
+		"setters": {
+			"Name": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			},
+			"Nickname": {
+				"kind": "field",
+				"nillable": true,
+				"canAdd": false,
+				"canAppend": false,
+				"unique": false,
+				"methodBase": ""
+			}
+		}
+	}
+}

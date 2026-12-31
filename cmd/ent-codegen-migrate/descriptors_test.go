@@ -15,7 +15,8 @@ import (
 
 func TestLoadDescriptors_FromFixturePackage(t *testing.T) {
 	// Resolve the in-repo privacy fixture path relative to the test file.
-	_, here, _, _ := runtime.Caller(0)
+	_, here, _, ok := runtime.Caller(0)
+	require.True(t, ok)
 	root := filepath.Join(filepath.Dir(here), "..", "..")
 	pkg := filepath.Join(root, "entc/integration/privacy/ent/internal")
 

@@ -12,6 +12,7 @@ import (
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/entc/integration/codegen_isolation/ent/enttest"
 	"entgo.io/ent/entc/integration/codegen_isolation/ent/schema"
+	"entgo.io/ent/entc/integration/codegen_isolation/ent/user"
 
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/stretchr/testify/require"
@@ -31,7 +32,7 @@ func TestCodegenIsolation_UserCreate(t *testing.T) {
 	defer client.Close()
 
 	ctx := context.Background()
-	u, err := client.User.Create().SetName("alice").Save(ctx)
+	u, err := client.User.Create().With(user.Field.Name.Set("alice")).Save(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "alice", u.Name)
 }

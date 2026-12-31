@@ -40,15 +40,15 @@ func Example_recursiveTraversal() {
 	//	│  └─ cb
 	//	└─ d (deleted)
 	//
-	a := client.File.Create().SetName("a").SaveX(ctx)
-	b := client.File.Create().SetName("b").SetParent(a).SaveX(ctx)
-	client.File.Create().SetName("ba").SetParent(b).SaveX(ctx)
-	client.File.Create().SetName("bb").SetParent(b).SaveX(ctx)
-	client.File.Create().SetName("bc").SetParent(b).SetDeleted(true).SaveX(ctx)
-	c := client.File.Create().SetName("c").SetParent(a).SetDeleted(true).SaveX(ctx)
-	client.File.Create().SetName("ca").SetParent(c).SaveX(ctx)
-	client.File.Create().SetName("cb").SetParent(c).SaveX(ctx)
-	client.File.Create().SetName("d").SetParent(a).SetDeleted(true).SaveX(ctx)
+	a := client.File.Create().With(file.Field.Name.Set("a")).SaveX(ctx)
+	b := client.File.Create().With(file.Field.Name.Set("b"), file.Edge.Parent.SetID(a.ID)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("ba"), file.Edge.Parent.SetID(b.ID)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("bb"), file.Edge.Parent.SetID(b.ID)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("bc"), file.Edge.Parent.SetID(b.ID), file.Field.Deleted.Set(true)).SaveX(ctx)
+	c := client.File.Create().With(file.Field.Name.Set("c"), file.Edge.Parent.SetID(a.ID), file.Field.Deleted.Set(true)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("ca"), file.Edge.Parent.SetID(c.ID)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("cb"), file.Edge.Parent.SetID(c.ID)).SaveX(ctx)
+	client.File.Create().With(file.Field.Name.Set("d"), file.Edge.Parent.SetID(a.ID), file.Field.Deleted.Set(true)).SaveX(ctx)
 
 	// Query undeleted files:
 	//

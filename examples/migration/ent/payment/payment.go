@@ -9,8 +9,9 @@ package payment
 import (
 	"fmt"
 
-	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/examples/migration/ent/internal"
+	"entgo.io/ent/runtime/entfield"
 )
 
 const (
@@ -69,8 +70,8 @@ var (
 	AmountValidator func(float64) error
 )
 
-// Currency defines the type for the "currency" enum field.
-type Currency string
+// Currency is an alias for the enum type defined in the internal package.
+type Currency = internal.PaymentCurrency
 
 // Currency values.
 const (
@@ -79,10 +80,6 @@ const (
 	CurrencyVND Currency = "VND"
 	CurrencyILS Currency = "ILS"
 )
-
-func (c Currency) String() string {
-	return string(c)
-}
 
 // CurrencyValidator is a validator for the "currency" field enum values. It is called by the builders before save.
 func CurrencyValidator(c Currency) error {
@@ -94,8 +91,8 @@ func CurrencyValidator(c Currency) error {
 	}
 }
 
-// Status defines the type for the "status" enum field.
-type Status string
+// Status is an alias for the enum type defined in the internal package.
+type Status = internal.PaymentStatus
 
 // Status values.
 const (
@@ -103,10 +100,6 @@ const (
 	StatusCompleted Status = "completed"
 	StatusFailed    Status = "failed"
 )
-
-func (s Status) String() string {
-	return string(s)
-}
 
 // StatusValidator is a validator for the "status" field enum values. It is called by the builders before save.
 func StatusValidator(s Status) error {
@@ -119,49 +112,8 @@ func StatusValidator(s Status) error {
 }
 
 // OrderOption defines the ordering options for the Payment queries.
-type OrderOption func(*sql.Selector)
+type OrderOption = entfield.Order
 
-// ByID orders the results by the id field.
-func ByID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldID, opts...).ToFunc()
-}
-
-// ByCardID orders the results by the card_id field.
-func ByCardID(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCardID, opts...).ToFunc()
-}
-
-// ByAmount orders the results by the amount field.
-func ByAmount(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldAmount, opts...).ToFunc()
-}
-
-// ByCurrency orders the results by the currency field.
-func ByCurrency(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldCurrency, opts...).ToFunc()
-}
-
-// ByTime orders the results by the time field.
-func ByTime(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldTime, opts...).ToFunc()
-}
-
-// ByDescription orders the results by the description field.
-func ByDescription(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDescription, opts...).ToFunc()
-}
-
-// ByStatus orders the results by the status field.
-func ByStatus(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldStatus, opts...).ToFunc()
-}
-
-// ByCardField orders the results by card field.
-func ByCardField(field string, opts ...sql.OrderTermOption) OrderOption {
-	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newCardStep(), sql.OrderByField(field, opts...))
-	}
-}
 func newCardStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),

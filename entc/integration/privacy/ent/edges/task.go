@@ -33,10 +33,11 @@ func LoadTaskTeams(ctx context.Context, query *team.TeamQuery, nodes []*task.Tas
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(task.TeamsTable)
-		s.Join(joinT).On(s.C(team.FieldID), joinT.C(task.TeamsPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(task.TeamsPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(team.FieldID), joinV.C(task.TeamsPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(task.TeamsPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(task.TeamsPrimaryKey[0]))
+		s.Select(joinV.C(task.TeamsPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -109,7 +110,7 @@ func QueryTaskTeams(c *task.TaskClient, _m *task.Task) *team.TeamQuery {
 			sqlgraph.To(team.Table, team.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, task.TeamsTable, task.TeamsPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -136,6 +137,7 @@ func QueryTaskTeamsFromQuery(q *task.TaskQuery) *team.TeamQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, task.TeamsTable, task.TeamsPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -199,7 +201,7 @@ func QueryTaskOwner(c *task.TaskClient, _m *task.Task) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.M2O, true, task.OwnerTable, task.OwnerColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -226,6 +228,7 @@ func QueryTaskOwnerFromQuery(q *task.TaskQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.M2O, true, task.OwnerTable, task.OwnerColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

@@ -80,7 +80,7 @@ func QueryCardOwner(c *card.CardClient, _m *card.Card) *user.UserQuery {
 			sqlgraph.To(user.Table, user.FieldID),
 			sqlgraph.Edge(sqlgraph.O2O, true, card.OwnerTable, card.OwnerColumn),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -107,6 +107,7 @@ func QueryCardOwnerFromQuery(q *card.CardQuery) *user.UserQuery {
 			sqlgraph.Edge(sqlgraph.O2O, true, card.OwnerTable, card.OwnerColumn),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query
@@ -126,10 +127,11 @@ func LoadCardSpec(ctx context.Context, query *spec.SpecQuery, nodes []*card.Card
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(card.SpecTable)
-		s.Join(joinT).On(s.C(spec.FieldID), joinT.C(card.SpecPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(card.SpecPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(spec.FieldID), joinV.C(card.SpecPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(card.SpecPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(card.SpecPrimaryKey[1]))
+		s.Select(joinV.C(card.SpecPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -199,10 +201,11 @@ func LoadNamedCardSpec(ctx context.Context, query *spec.SpecQuery, nodes []*card
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(card.SpecTable)
-		s.Join(joinT).On(s.C(spec.FieldID), joinT.C(card.SpecPrimaryKey[0]))
-		s.Where(sql.InValues(joinT.C(card.SpecPrimaryKey[1]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(spec.FieldID), joinV.C(card.SpecPrimaryKey[0]))
+		s.Where(sql.InValues(joinV.C(card.SpecPrimaryKey[1]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(card.SpecPrimaryKey[1]))
+		s.Select(joinV.C(card.SpecPrimaryKey[1]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -290,7 +293,7 @@ func QueryCardSpec(c *card.CardClient, _m *card.Card) *spec.SpecQuery {
 			sqlgraph.To(spec.Table, spec.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, true, card.SpecTable, card.SpecPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -317,6 +320,7 @@ func QueryCardSpecFromQuery(q *card.CardQuery) *spec.SpecQuery {
 			sqlgraph.Edge(sqlgraph.M2M, true, card.SpecTable, card.SpecPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

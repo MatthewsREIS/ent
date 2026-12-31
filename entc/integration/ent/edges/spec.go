@@ -32,10 +32,11 @@ func LoadSpecCard(ctx context.Context, query *card.CardQuery, nodes []*spec.Spec
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(spec.CardTable)
-		s.Join(joinT).On(s.C(card.FieldID), joinT.C(spec.CardPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(spec.CardPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(card.FieldID), joinV.C(spec.CardPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(spec.CardPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(spec.CardPrimaryKey[0]))
+		s.Select(joinV.C(spec.CardPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -105,10 +106,11 @@ func LoadNamedSpecCard(ctx context.Context, query *card.CardQuery, nodes []*spec
 	}
 	query.Where(func(s *sql.Selector) {
 		joinT := sql.Table(spec.CardTable)
-		s.Join(joinT).On(s.C(card.FieldID), joinT.C(spec.CardPrimaryKey[1]))
-		s.Where(sql.InValues(joinT.C(spec.CardPrimaryKey[0]), edgeIDs...))
+		joinV := sqlgraph.ScopedJunction(s, joinT)
+		s.Join(joinV).On(s.C(card.FieldID), joinV.C(spec.CardPrimaryKey[1]))
+		s.Where(sql.InValues(joinV.C(spec.CardPrimaryKey[0]), edgeIDs...))
 		columns := s.SelectedColumns()
-		s.Select(joinT.C(spec.CardPrimaryKey[0]))
+		s.Select(joinV.C(spec.CardPrimaryKey[0]))
 		s.AppendSelect(columns...)
 		s.SetDistinct(false)
 	})
@@ -196,7 +198,7 @@ func QuerySpecCard(c *spec.SpecClient, _m *spec.Spec) *card.CardQuery {
 			sqlgraph.To(card.Table, card.FieldID),
 			sqlgraph.Edge(sqlgraph.M2M, false, spec.CardTable, spec.CardPrimaryKey...),
 		)
-		fromV = sqlgraph.Neighbors(_m.Drv.Dialect(), step)
+		fromV = sqlgraph.NeighborsContext(ctx, _m.Drv.Dialect(), step)
 
 		return fromV, nil
 	}
@@ -223,6 +225,7 @@ func QuerySpecCardFromQuery(q *spec.SpecQuery) *card.CardQuery {
 			sqlgraph.Edge(sqlgraph.M2M, false, spec.CardTable, spec.CardPrimaryKey...),
 		)
 		fromV = sqlgraph.SetNeighbors(q.Drv.Dialect(), step)
+
 		return fromV, nil
 	}
 	return query

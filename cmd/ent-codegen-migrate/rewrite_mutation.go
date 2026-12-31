@@ -84,8 +84,8 @@ func RewriteMutationSource(filename, src string, descs Descriptors, genImportPat
 		// to recvEntity removes that ambiguity entirely.
 		// For "cleared" action the name may refer to either a field or an
 		// edge (e.g. m.OwnerCleared() where "owner" is an edge). Try both
-		// against the receiver entity; if we match an edge, upgrade isEdge
-		// so rewriteCall uses EdgeCleared.
+		// against the receiver entity; a match on an edge sets edgeD, which
+		// makes rewriteCall use EdgeCleared.
 		var (
 			fd      FieldDesc
 			edgeD   EdgeDesc
@@ -109,7 +109,6 @@ func RewriteMutationSource(filename, src string, descs Descriptors, genImportPat
 						fd = f
 						fieldOrEdge = fieldName
 						action = "set"
-						isEdge = false
 						matched = true
 						break
 					}
@@ -123,7 +122,6 @@ func RewriteMutationSource(filename, src string, descs Descriptors, genImportPat
 						fd = f
 						fieldOrEdge = fieldName
 						action = "get"
-						isEdge = false
 						matched = true
 						break
 					}
@@ -138,7 +136,6 @@ func RewriteMutationSource(filename, src string, descs Descriptors, genImportPat
 				if action == "cleared" {
 					if e, ok := ed.Edges[fieldOrEdge]; ok {
 						edgeD = e
-						isEdge = true
 						matched = true
 						break
 					}
@@ -150,7 +147,6 @@ func RewriteMutationSource(filename, src string, descs Descriptors, genImportPat
 				if action == "clear" {
 					if e, ok := ed.Edges[fieldOrEdge]; ok {
 						edgeD = e
-						isEdge = true
 						matched = true
 						break
 					}
@@ -378,8 +374,8 @@ func rewriteCall(recv ast.Expr, action, name, genAlias string, fd FieldDesc, edg
 			Args: []ast.Expr{strLit(name)},
 		}, false
 	case "cleared":
-		// When the name resolved to an edge (isEdge was upgraded in the
-		// lookup loop), use EdgeCleared; otherwise use FieldCleared.
+		// When the lookup loop resolved the name to an edge (edgeD is set),
+		// use EdgeCleared; otherwise use FieldCleared.
 		method := "FieldCleared"
 		if edgeD.TargetIDType != "" || edgeD.Cardinality != "" {
 			method = "EdgeCleared"

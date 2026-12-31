@@ -158,13 +158,13 @@ go test ./...
 Ent supports SQL (PostgreSQL, MySQL, SQLite, MariaDB, TiDB) and Gremlin (graph databases).
 
 - **SQL**: Primary focus. Code path: `dialect/sql/` → `entc/gen/template/` (for SQL-specific templates).
-- **Gremlin**: Secondary. Code path: `dialect/gremlin/` → separate templates in `entc/gen/template/gremlin/`.
+- **Gremlin**: Not supported by this fork: generated code does not compile and has no integration tests (see "Known regression: gremlin storage backend" in `MIGRATION.md`). Code path: `dialect/gremlin/` → separate templates in `entc/gen/template/dialect/gremlin/`.
 
 When adding a feature:
 1. Check if it applies to both dialects or only SQL.
 2. Add dialect-specific logic in `dialect/sql/` or `dialect/gremlin/`.
 3. Update codegen templates accordingly.
-4. Test with integration tests covering all dialects.
+4. Test with integration tests covering all SQL dialects.
 
 ---
 
@@ -333,8 +333,8 @@ Consumer schema packages (e.g. `matthewsreis/gemini`) organize files into three 
 **Right**: Add a minimal example in `examples/` that demonstrates the feature. Ensure it compiles.
 
 ### Pitfall 4: Not Testing All Dialects
-**Wrong**: Testing only SQL features.
-**Right**: Check if feature applies to Gremlin too. If yes, test both via integration tests.
+**Wrong**: Testing only one database.
+**Right**: Run the integration tests, which cover SQLite, MySQL, MariaDB and PostgreSQL. Gremlin has no integration tests in this fork.
 
 ### Pitfall 5: Breaking Schema Compatibility
 **Wrong**: Changing the `ent.Schema` interface without versioning.
